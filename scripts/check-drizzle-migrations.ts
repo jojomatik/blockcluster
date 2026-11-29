@@ -59,11 +59,13 @@ async function applySqlMigrations(
   sqlFiles: string[],
 ): Promise<PGlite> {
   const client = new PGlite(databaseDirectory);
-  for (const migrationFile of sqlFiles) {
-    await client.exec(
-      fs.readFileSync(path.resolve(sqlDirectory, migrationFile), "utf8"),
-    );
-  }
+  await sqlFiles.reduce<Promise<void>>((previous, migrationFile) => {
+    return previous.then(async () => {
+      await client.exec(
+        fs.readFileSync(path.resolve(sqlDirectory, migrationFile), "utf8"),
+      );
+    });
+  }, Promise.resolve());
   return client;
 }
 
@@ -201,8 +203,10 @@ async function main(): Promise<void> {
   );
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   fail(
     `Drizzle migration check failed: ${error instanceof Error ? error.message : String(error)}`,
   );
-});
+}

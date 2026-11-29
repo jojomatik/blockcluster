@@ -154,13 +154,14 @@ export async function initializeConfigStore(basePath: string): Promise<void> {
 
   if (!dbMissing || legacyConfigFiles.length === 0) return;
 
-  const importedNames: string[] = [];
-  for (const { serverName, filePath } of legacyConfigFiles) {
-    const content = fs.readFileSync(filePath, "utf8");
-    const parsed = parseLegacyConfig(content);
-    await upsertServerConfig(serverName, parsed);
-    importedNames.push(serverName);
-  }
+  const importedNames = legacyConfigFiles.map(({ serverName }) => serverName);
+  await Promise.all(
+    legacyConfigFiles.map(async ({ serverName, filePath }) => {
+      const content = fs.readFileSync(filePath, "utf8");
+      const parsed = parseLegacyConfig(content);
+      await upsertServerConfig(serverName, parsed);
+    }),
+  );
 
   const importedRows = await requireDatabase()
     .select({ serverName: serverConfigs.serverName })
@@ -190,30 +191,46 @@ export async function reconcileServerConfigs(
     })
     .from(serverConfigs);
 
+  const clearMissingSince: string[] = [];
+  const setMissingSince: string[] = [];
+  const deleteConfigs: string[] = [];
+
   for (const row of rows) {
     if (names.has(row.serverName)) {
       if (row.missingSince !== null) {
-        await requireDatabase()
-          .update(serverConfigs)
-          .set({ missingSince: null, updatedAt: now })
-          .where(eq(serverConfigs.serverName, row.serverName));
+        clearMissingSince.push(row.serverName);
       }
       continue;
     }
 
     if (row.missingSince === null) {
-      await requireDatabase()
-        .update(serverConfigs)
-        .set({ missingSince: now, updatedAt: now })
-        .where(eq(serverConfigs.serverName, row.serverName));
+      setMissingSince.push(row.serverName);
       continue;
     }
 
     if (now.getTime() - row.missingSince.getTime() >= orphanGracePeriodMs) {
-      await requireDatabase()
-        .delete(serverConfigs)
-        .where(eq(serverConfigs.serverName, row.serverName));
+      deleteConfigs.push(row.serverName);
     }
+  }
+
+  if (clearMissingSince.length > 0) {
+    await requireDatabase()
+      .update(serverConfigs)
+      .set({ missingSince: null, updatedAt: now })
+      .where(inArray(serverConfigs.serverName, clearMissingSince));
+  }
+
+  if (setMissingSince.length > 0) {
+    await requireDatabase()
+      .update(serverConfigs)
+      .set({ missingSince: now, updatedAt: now })
+      .where(inArray(serverConfigs.serverName, setMissingSince));
+  }
+
+  if (deleteConfigs.length > 0) {
+    await requireDatabase()
+      .delete(serverConfigs)
+      .where(inArray(serverConfigs.serverName, deleteConfigs));
   }
 }
 

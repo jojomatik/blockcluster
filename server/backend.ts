@@ -122,7 +122,9 @@ export async function getServers(): Promise<Server[]> {
   const servers: Server[] = [];
   const uninitializedServers: Server[] = [];
   const unavailablePorts = new Set<number>();
+  const pendingCreationPortResets: Promise<void>[] = [];
   const propertiesFile = "server.properties";
+  const serverMetadata: Array<{ server: Server; hasProperties: boolean }> = [];
 
   for (const file of fs.readdirSync(basePath)) {
     const serverPath = path.join(basePath, file);
@@ -142,11 +144,29 @@ export async function getServers(): Promise<Server[]> {
           ),
         })
       : new Server({ _name: file });
-    const config = await getServerConfig(server.name);
+    serverMetadata.push({ server, hasProperties });
+    servers.push(server);
+  }
+
+  const loadedConfigs = await Promise.all(
+    serverMetadata.map(async ({ server }) => ({
+      serverName: server.name,
+      config: await getServerConfig(server.name),
+    })),
+  );
+  const configByServerName = new Map(
+    loadedConfigs.map(({ serverName, config }) => [serverName, config]),
+  );
+
+  for (const { server, hasProperties } of serverMetadata) {
+    const config = configByServerName.get(server.name);
+    if (!config) continue;
     const configuredPort = config.creationPort;
     if (hasProperties) {
       if (configuredPort !== null) {
-        await updateServerCreationPort(server.name, null);
+        pendingCreationPortResets.push(
+          updateServerCreationPort(server.name, null),
+        );
       }
     } else if (
       typeof configuredPort === "number" &&
@@ -166,8 +186,8 @@ export async function getServers(): Promise<Server[]> {
         uninitializedServers.push(server);
       } else server.port = configuredPort;
     } else uninitializedServers.push(server);
-    servers.push(server);
   }
+  await Promise.all(pendingCreationPortResets);
   for (const server of uninitializedServers) {
     server.port = getAvailablePort(servers, unavailablePorts);
   }

@@ -24,11 +24,4 @@ export const serverConfigs = pgTable("server_configs", {
     .defaultNow(),
 });
 
-export const migrationMarkers = pgTable("migration_markers", {
-  name: text("name").primaryKey(),
-  appliedAt: timestamp("applied_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
-
 export type ServerConfigRow = typeof serverConfigs.$inferSelect;

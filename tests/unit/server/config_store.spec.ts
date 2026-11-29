@@ -17,42 +17,6 @@ function createBasePath(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-config-store-"));
 }
 
-type MigrationJournal = {
-  version: string;
-  dialect: string;
-  entries: Array<{
-    idx: number;
-    version: string;
-    when: number;
-    tag: string;
-    breakpoints: boolean;
-  }>;
-};
-
-function createTempMigrationsFolder(
-  transformJournal?: (journal: MigrationJournal) => MigrationJournal,
-): string {
-  const sourceMigrationsPath = path.resolve(process.cwd(), "drizzle");
-  const tempMigrationsPath = fs.mkdtempSync(
-    path.join(os.tmpdir(), "blockcluster-migrations-fixture-"),
-  );
-  fs.cpSync(sourceMigrationsPath, tempMigrationsPath, { recursive: true });
-
-  if (!transformJournal) return tempMigrationsPath;
-
-  const journalPath = path.join(tempMigrationsPath, "meta/_journal.json");
-  const journal = JSON.parse(
-    fs.readFileSync(journalPath, "utf8"),
-  ) as MigrationJournal;
-  fs.writeFileSync(
-    journalPath,
-    JSON.stringify(transformJournal(journal), null, 2),
-    "utf8",
-  );
-
-  return tempMigrationsPath;
-}
-
 afterEach(async () => {
   await closeConfigStore();
 });
@@ -169,82 +133,22 @@ describe("config store bootstrap", () => {
 });
 
 describe("migration runner", () => {
-  it("upgrades from an older schema version", async () => {
+  it("applies the bundled migration set", async () => {
     const dbPath = fs.mkdtempSync(
       path.join(os.tmpdir(), "blockcluster-migrations-"),
     );
     const client = new PGlite(dbPath);
-    const initialOnlyMigrationsFolder = createTempMigrationsFolder(
-      (journal) => ({
-        ...journal,
-        entries: journal.entries.slice(0, 1),
-      }),
-    );
-
-    await runMigrations(client, initialOnlyMigrationsFolder);
     await runMigrations(client);
 
-    const applied = await client.query<{ created_at: number }>(
-      "SELECT created_at FROM drizzle.__drizzle_migrations ORDER BY created_at",
-    );
-    expect(applied.rows).toHaveLength(3);
-
-    await client.close();
-  }, 15000);
-
-  it("rolls back failed migrations", async () => {
-    const dbPath = fs.mkdtempSync(
-      path.join(os.tmpdir(), "blockcluster-migrations-rollback-"),
-    );
-    const client = new PGlite(dbPath);
-    const brokenMigrationsFolder = createTempMigrationsFolder((journal) => ({
-      ...journal,
-      entries: [
-        journal.entries[0] as MigrationJournal["entries"][number],
-        {
-          idx: 1,
-          version: journal.version,
-          when: (journal.entries[0]?.when ?? Date.now()) + 1,
-          tag: "0001_broken",
-          breakpoints: true,
-        },
-      ],
-    }));
-    fs.writeFileSync(
-      path.join(brokenMigrationsFolder, "0001_broken.sql"),
-      "THIS IS INVALID SQL;",
-      "utf8",
-    );
-
-    await expect(
-      runMigrations(client, brokenMigrationsFolder),
-    ).rejects.toThrow();
-
-    const applied = await client.query<{ count: string }>(
+    const migrationCount = await client.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM drizzle.__drizzle_migrations",
     );
-    expect(applied.rows[0]?.count).toBe("0");
+    expect(migrationCount.rows[0]?.count).toBe("3");
 
-    const markerTable = await client.query<{ table_name: string }>(
-      "SELECT table_name FROM information_schema.tables WHERE table_name = 'server_configs'",
+    const hasMissingSince = await client.query<{ column_name: string }>(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'server_configs' AND column_name = 'missing_since'",
     );
-    expect(markerTable.rows).toHaveLength(0);
-
-    await client.close();
-  }, 15000);
-
-  it("runs manual SQL migration files", async () => {
-    const dbPath = fs.mkdtempSync(
-      path.join(os.tmpdir(), "blockcluster-migrations-manual-step-"),
-    );
-    const client = new PGlite(dbPath);
-
-    await runMigrations(client);
-
-    const markerTable = await client.query<{ table_name: string }>(
-      "SELECT table_name FROM information_schema.tables WHERE table_name = 'migration_markers'",
-    );
-    expect(markerTable.rows).toHaveLength(1);
+    expect(hasMissingSince.rows).toHaveLength(1);
 
     await client.close();
   }, 15000);

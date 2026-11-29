@@ -531,7 +531,7 @@ describe("Nitro backend", () => {
     );
     expect(await getServerConfig("Survival Server")).toMatchObject({
       creationPort: 25568,
-      javaPath: "/java",
+      javaPath: null,
     });
   });
 

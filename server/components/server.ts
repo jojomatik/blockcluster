@@ -321,7 +321,7 @@ export default class Server extends CommonServer {
       config.flags,
       config.autostart,
       config.pauseOnIdle,
-      config.javaPath,
+      config.javaPath ?? undefined,
     );
     persisted.creationPort = config.creationPort ?? undefined;
     return persisted;

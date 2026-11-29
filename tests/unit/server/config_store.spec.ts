@@ -63,7 +63,7 @@ describe("config store bootstrap", () => {
     });
   }, 15000);
 
-  it("defaults the Java runtime when a legacy config omits it", async () => {
+  it("keeps Java runtime unset in DB when a legacy config omits it", async () => {
     const basePath = createBasePath();
     const serverPath = path.join(basePath, "legacy-server");
     fs.mkdirSync(serverPath);
@@ -76,7 +76,7 @@ describe("config store bootstrap", () => {
 
     expect(await getServerConfig("legacy-server")).toMatchObject({
       creationPort: 25577,
-      javaPath: "/default/java",
+      javaPath: null,
     });
   }, 15000);
 
@@ -156,7 +156,7 @@ describe("config store bootstrap", () => {
       flags: [],
       autostart: false,
       pauseOnIdle: { enable: false, timeout: 300 },
-      javaPath: "/default/java",
+      javaPath: null,
     });
   }, 15000);
 });

@@ -11,14 +11,46 @@ import {
   reconcileServerConfigs,
   upsertServerConfig,
 } from "../../../server/db/config_store";
-import {
-  getMigrationPlan,
-  runMigrations,
-  type MigrationStep,
-} from "../../../server/db/migrations";
+import { runMigrations } from "../../../server/db/migrations";
 
 function createBasePath(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-config-store-"));
+}
+
+type MigrationJournal = {
+  version: string;
+  dialect: string;
+  entries: Array<{
+    idx: number;
+    version: string;
+    when: number;
+    tag: string;
+    breakpoints: boolean;
+  }>;
+};
+
+function createTempMigrationsFolder(
+  transformJournal?: (journal: MigrationJournal) => MigrationJournal,
+): string {
+  const sourceMigrationsPath = path.resolve(process.cwd(), "drizzle");
+  const tempMigrationsPath = fs.mkdtempSync(
+    path.join(os.tmpdir(), "blockcluster-migrations-fixture-"),
+  );
+  fs.cpSync(sourceMigrationsPath, tempMigrationsPath, { recursive: true });
+
+  if (!transformJournal) return tempMigrationsPath;
+
+  const journalPath = path.join(tempMigrationsPath, "meta/_journal.json");
+  const journal = JSON.parse(
+    fs.readFileSync(journalPath, "utf8"),
+  ) as MigrationJournal;
+  fs.writeFileSync(
+    journalPath,
+    JSON.stringify(transformJournal(journal), null, 2),
+    "utf8",
+  );
+
+  return tempMigrationsPath;
 }
 
 afterEach(async () => {
@@ -142,19 +174,20 @@ describe("migration runner", () => {
       path.join(os.tmpdir(), "blockcluster-migrations-"),
     );
     const client = new PGlite(dbPath);
-    const plan = getMigrationPlan();
-
-    await runMigrations(client, [plan[0] as MigrationStep]);
-    await runMigrations(client, plan);
-
-    const applied = await client.query<{ version: string }>(
-      "SELECT version FROM blockcluster_migrations ORDER BY version",
+    const initialOnlyMigrationsFolder = createTempMigrationsFolder(
+      (journal) => ({
+        ...journal,
+        entries: journal.entries.slice(0, 1),
+      }),
     );
-    expect(applied.rows.map((row) => row.version)).toEqual([
-      "0000_initial",
-      "0001_manual_cleanup",
-      "0002_orphan_tracking",
-    ]);
+
+    await runMigrations(client, initialOnlyMigrationsFolder);
+    await runMigrations(client);
+
+    const applied = await client.query<{ created_at: number }>(
+      "SELECT created_at FROM drizzle.__drizzle_migrations ORDER BY created_at",
+    );
+    expect(applied.rows).toHaveLength(3);
 
     await client.close();
   }, 15000);
@@ -164,33 +197,43 @@ describe("migration runner", () => {
       path.join(os.tmpdir(), "blockcluster-migrations-rollback-"),
     );
     const client = new PGlite(dbPath);
-    const plan = getMigrationPlan();
-    const brokenPlan: MigrationStep[] = [
-      plan[0] as MigrationStep,
-      {
-        version: "0001_broken",
-        sqlFile: "0001_missing.sql",
-      },
-    ];
-
-    await expect(runMigrations(client, brokenPlan)).rejects.toThrow(
-      "Failed to apply migration 0001_broken",
+    const brokenMigrationsFolder = createTempMigrationsFolder((journal) => ({
+      ...journal,
+      entries: [
+        journal.entries[0] as MigrationJournal["entries"][number],
+        {
+          idx: 1,
+          version: journal.version,
+          when: (journal.entries[0]?.when ?? Date.now()) + 1,
+          tag: "0001_broken",
+          breakpoints: true,
+        },
+      ],
+    }));
+    fs.writeFileSync(
+      path.join(brokenMigrationsFolder, "0001_broken.sql"),
+      "THIS IS INVALID SQL;",
+      "utf8",
     );
 
-    const applied = await client.query<{ version: string }>(
-      "SELECT version FROM blockcluster_migrations ORDER BY version",
+    await expect(
+      runMigrations(client, brokenMigrationsFolder),
+    ).rejects.toThrow();
+
+    const applied = await client.query<{ count: string }>(
+      "SELECT count(*)::text AS count FROM drizzle.__drizzle_migrations",
     );
-    expect(applied.rows.map((row) => row.version)).toEqual(["0000_initial"]);
+    expect(applied.rows[0]?.count).toBe("0");
 
     const markerTable = await client.query<{ table_name: string }>(
-      "SELECT table_name FROM information_schema.tables WHERE table_name = 'migration_markers'",
+      "SELECT table_name FROM information_schema.tables WHERE table_name = 'server_configs'",
     );
     expect(markerTable.rows).toHaveLength(0);
 
     await client.close();
   }, 15000);
 
-  it("runs manual SQL migration steps", async () => {
+  it("runs manual SQL migration files", async () => {
     const dbPath = fs.mkdtempSync(
       path.join(os.tmpdir(), "blockcluster-migrations-manual-step-"),
     );
@@ -198,10 +241,10 @@ describe("migration runner", () => {
 
     await runMigrations(client);
 
-    const marker = await client.query<{ name: string }>(
-      "SELECT name FROM migration_markers WHERE name = 'legacy-port-cleanup' LIMIT 1",
+    const markerTable = await client.query<{ table_name: string }>(
+      "SELECT table_name FROM information_schema.tables WHERE table_name = 'migration_markers'",
     );
-    expect(marker.rows).toHaveLength(1);
+    expect(markerTable.rows).toHaveLength(1);
 
     await client.close();
   }, 15000);

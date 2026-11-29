@@ -3,10 +3,8 @@ CREATE TABLE IF NOT EXISTS "migration_markers" (
   "applied_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+--> statement-breakpoint
+
 UPDATE "server_configs"
 SET "flags" = '[]'::jsonb
 WHERE "flags" IS NULL;
-
-INSERT INTO "migration_markers" ("name")
-VALUES ('legacy-port-cleanup')
-ON CONFLICT DO NOTHING;

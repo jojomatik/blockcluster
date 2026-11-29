@@ -6,6 +6,7 @@ services:
     - ./shared:/usr/games/blockcluster/shared
     - ./locales:/usr/games/blockcluster/locales
     - ./public:/usr/games/blockcluster/public
+    - ./drizzle:/usr/games/blockcluster/drizzle
     - ./nuxt.config.ts:/usr/games/blockcluster/nuxt.config.ts
     - ./vuetify-options.ts:/usr/games/blockcluster/vuetify-options.ts
     command: yarn dev --host 0.0.0.0

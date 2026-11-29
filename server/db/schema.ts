@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   integer,
   jsonb,
   pgTable,
@@ -14,7 +15,9 @@ export const serverConfigs = pgTable("server_configs", {
   flags: jsonb("flags").$type<string[]>().notNull().default([]),
   autostart: boolean("autostart").notNull().default(false),
   pauseOnIdleEnable: boolean("pause_on_idle_enable").notNull().default(false),
-  pauseOnIdleTimeout: integer("pause_on_idle_timeout").notNull().default(300),
+  pauseOnIdleTimeout: doublePrecision("pause_on_idle_timeout")
+    .notNull()
+    .default(300),
   javaPath: text("java_path"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

@@ -44,7 +44,7 @@ describe("config store bootstrap", () => {
         creationPort: 25577,
         flags: ["-Xmx2G"],
         autostart: true,
-        pauseOnIdle: { enable: true, timeout: 45 },
+        pauseOnIdle: { enable: true, timeout: 0.5 },
         javaPath: "/java/custom",
       }),
     );
@@ -58,7 +58,7 @@ describe("config store bootstrap", () => {
       creationPort: 25577,
       flags: ["-Xmx2G"],
       autostart: true,
-      pauseOnIdle: { enable: true, timeout: 45 },
+      pauseOnIdle: { enable: true, timeout: 0.5 },
       javaPath: "/java/custom",
     });
   }, 15000);

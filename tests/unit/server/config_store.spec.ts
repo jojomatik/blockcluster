@@ -17,6 +17,14 @@ function createBasePath(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-config-store-"));
 }
 
+function getMigrationCountFromJournal(): number {
+  const journalPath = path.resolve(process.cwd(), "drizzle/meta/_journal.json");
+  const journal = JSON.parse(fs.readFileSync(journalPath, "utf8")) as {
+    entries: unknown[];
+  };
+  return journal.entries.length;
+}
+
 afterEach(async () => {
   await closeConfigStore();
 });
@@ -143,7 +151,9 @@ describe("migration runner", () => {
     const migrationCount = await client.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM drizzle.__drizzle_migrations",
     );
-    expect(migrationCount.rows[0]?.count).toBe("1");
+    expect(migrationCount.rows[0]?.count).toBe(
+      String(getMigrationCountFromJournal()),
+    );
 
     const hasMissingSince = await client.query<{ column_name: string }>(
       "SELECT column_name FROM information_schema.columns WHERE table_name = 'server_configs' AND column_name = 'missing_since'",

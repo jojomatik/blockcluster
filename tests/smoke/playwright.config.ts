@@ -11,5 +11,18 @@ export default defineConfig<ChromaticConfig>({
     locale: "en-US",
     // Snapshots are taken explicitly at the relevant points of each test.
     disableAutoSnapshot: true,
+    // These values come from the build or the running Minecraft server.
+    ignoreSelectors: [
+      ".v-footer a[href*='/tree/']",
+      ".v-footer a[href*='/releases/tag/']",
+      // Ignore notice contents, but retain the card outlines and layout.
+      ".notice-card > .v-card-title",
+      ".notice-card > .v-card-subtitle",
+      ".notice-card > .v-card-text",
+      ".apexcharts-canvas",
+      ".server .server-name",
+      ".server .server-executable-name",
+      ".server .console-text > .v-row:first-child",
+    ],
   },
 });

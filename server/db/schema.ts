@@ -10,6 +10,7 @@ import {
 export const serverConfigs = pgTable("server_configs", {
   serverName: text("server_name").primaryKey(),
   creationPort: integer("creation_port"),
+  missingSince: timestamp("missing_since", { withTimezone: true }),
   flags: jsonb("flags").$type<string[]>().notNull().default([]),
   autostart: boolean("autostart").notNull().default(false),
   pauseOnIdleEnable: boolean("pause_on_idle_enable").notNull().default(false),

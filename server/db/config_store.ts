@@ -26,6 +26,7 @@ const defaultConfig: PersistedServerConfig = {
   },
   javaPath: null,
 };
+const orphanGracePeriodMs = 7 * 24 * 60 * 60 * 1000;
 
 let client: PGlite | undefined;
 let database: ReturnType<typeof drizzle> | undefined;
@@ -58,6 +59,7 @@ function toRow(serverName: string, config: PersistedServerConfig) {
   return {
     serverName,
     creationPort: config.creationPort,
+    missingSince: null,
     flags: config.flags,
     autostart: config.autostart,
     pauseOnIdleEnable: config.pauseOnIdle.enable,
@@ -165,6 +167,45 @@ export async function initializeConfigStore(basePath: string): Promise<void> {
 
   for (const { filePath } of legacyConfigFiles) {
     fs.rmSync(filePath, { force: true });
+  }
+}
+
+export async function reconcileServerConfigs(
+  existingServerNames: string[],
+  now = new Date(),
+): Promise<void> {
+  const names = new Set(existingServerNames);
+  const rows = await requireDatabase()
+    .select({
+      serverName: serverConfigs.serverName,
+      missingSince: serverConfigs.missingSince,
+    })
+    .from(serverConfigs);
+
+  for (const row of rows) {
+    if (names.has(row.serverName)) {
+      if (row.missingSince !== null) {
+        await requireDatabase()
+          .update(serverConfigs)
+          .set({ missingSince: null, updatedAt: now })
+          .where(eq(serverConfigs.serverName, row.serverName));
+      }
+      continue;
+    }
+
+    if (row.missingSince === null) {
+      await requireDatabase()
+        .update(serverConfigs)
+        .set({ missingSince: now, updatedAt: now })
+        .where(eq(serverConfigs.serverName, row.serverName));
+      continue;
+    }
+
+    if (now.getTime() - row.missingSince.getTime() >= orphanGracePeriodMs) {
+      await requireDatabase()
+        .delete(serverConfigs)
+        .where(eq(serverConfigs.serverName, row.serverName));
+    }
   }
 }
 

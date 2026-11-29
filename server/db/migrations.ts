@@ -40,6 +40,10 @@ export function getMigrationPlan(): MigrationStep[] {
           .onConflictDoNothing();
       },
     },
+    {
+      version: "0002_orphan_tracking",
+      sqlFile: "0002_orphan_tracking.sql",
+    },
   ];
 }
 

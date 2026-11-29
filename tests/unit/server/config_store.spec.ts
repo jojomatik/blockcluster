@@ -6,8 +6,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   closeConfigStore,
+  getConfigStoreForTests,
   getServerConfig,
   initializeConfigStore,
+  reconcileServerConfigs,
   upsertServerConfig,
 } from "../../../server/db/config_store";
 import {
@@ -16,6 +18,7 @@ import {
   runMigrations,
   type MigrationStep,
 } from "../../../server/db/migrations";
+import { serverConfigs } from "../../../server/db/schema";
 
 function createBasePath(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-config-store-"));
@@ -79,6 +82,78 @@ describe("config store bootstrap", () => {
       javaPath: null,
     });
   }, 15000);
+
+  it("marks missing configs and clears the marker when the directory returns", async () => {
+    const basePath = createBasePath();
+    fs.mkdirSync(path.join(basePath, "present"));
+    await initializeConfigStore(basePath);
+    await upsertServerConfig("present", {
+      creationPort: 25565,
+      flags: [],
+      autostart: false,
+      pauseOnIdle: { enable: false, timeout: 300 },
+      javaPath: null,
+    });
+    await upsertServerConfig("missing", {
+      creationPort: 25566,
+      flags: [],
+      autostart: false,
+      pauseOnIdle: { enable: false, timeout: 300 },
+      javaPath: null,
+    });
+
+    const database = getConfigStoreForTests();
+    const now = new Date("2026-11-29T00:00:00.000Z");
+    await reconcileServerConfigs(["present"], now);
+
+    const afterMark = await database
+      .select({
+        name: serverConfigs.serverName,
+        missingSince: serverConfigs.missingSince,
+      })
+      .from(serverConfigs);
+    const marked = afterMark.find((row) => row.name === "missing");
+    expect(marked?.missingSince?.toISOString()).toBe(now.toISOString());
+
+    await reconcileServerConfigs(["present", "missing"], now);
+    const afterReturn = await database
+      .select({
+        name: serverConfigs.serverName,
+        missingSince: serverConfigs.missingSince,
+      })
+      .from(serverConfigs);
+    expect(
+      afterReturn.find((row) => row.name === "missing")?.missingSince,
+    ).toBe(null);
+  }, 15000);
+
+  it("deletes configs missing for more than a week", async () => {
+    const basePath = createBasePath();
+    await initializeConfigStore(basePath);
+    await upsertServerConfig("orphan", {
+      creationPort: 25565,
+      flags: [],
+      autostart: false,
+      pauseOnIdle: { enable: false, timeout: 300 },
+      javaPath: null,
+    });
+
+    const firstSeenMissing = new Date("2026-11-01T00:00:00.000Z");
+    await reconcileServerConfigs([], firstSeenMissing);
+    await reconcileServerConfigs([], new Date("2026-11-07T23:59:59.000Z"));
+    expect(await getServerConfig("orphan")).toEqual(
+      expect.objectContaining({ creationPort: 25565 }),
+    );
+
+    await reconcileServerConfigs([], new Date("2026-11-08T00:00:00.000Z"));
+    expect(await getServerConfig("orphan")).toEqual({
+      creationPort: undefined,
+      flags: [],
+      autostart: false,
+      pauseOnIdle: { enable: false, timeout: 300 },
+      javaPath: null,
+    });
+  }, 15000);
 });
 
 describe("migration runner", () => {
@@ -98,6 +173,7 @@ describe("migration runner", () => {
     expect(applied.rows.map((row) => row.version)).toEqual([
       "0000_initial",
       "0001_manual_cleanup",
+      "0002_orphan_tracking",
     ]);
 
     await client.close();

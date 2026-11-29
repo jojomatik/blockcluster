@@ -35,6 +35,7 @@ import {
   closeConfigStore,
   getServerConfig,
   initializeConfigStore,
+  reconcileServerConfigs,
   updateServerCreationPort,
 } from "./db/config_store";
 
@@ -210,6 +211,7 @@ export async function startBackend(): Promise<void> {
   fs.mkdirSync(basePath, { recursive: true });
   await initializeConfigStore(basePath);
   const loadedServers = await getServers();
+  await reconcileServerConfigs(loadedServers.map((server) => server.name));
   servers.splice(0, servers.length, ...loadedServers);
 
   // Listen to a channel per server

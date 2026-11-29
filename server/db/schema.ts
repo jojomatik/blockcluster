@@ -27,4 +27,13 @@ export const serverConfigs = pgTable("server_configs", {
     .defaultNow(),
 });
 
+export const legacyConfigImportState = pgTable("legacy_config_import_state", {
+  id: integer("id").primaryKey(),
+  completed: boolean("completed").notNull().default(false),
+});
+
+export const legacyConfigCleanup = pgTable("legacy_config_cleanup", {
+  filePath: text("file_path").primaryKey(),
+});
+
 export type ServerConfigRow = typeof serverConfigs.$inferSelect;

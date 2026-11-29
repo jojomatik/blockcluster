@@ -80,6 +80,70 @@ describe("config store bootstrap", () => {
     });
   }, 15000);
 
+  it("retries an incomplete import after the database file was created", async () => {
+    const basePath = createBasePath();
+    const firstServerPath = path.join(basePath, "first-server");
+    const secondServerPath = path.join(basePath, "second-server");
+    fs.mkdirSync(firstServerPath);
+    fs.mkdirSync(secondServerPath);
+    fs.writeFileSync(
+      path.join(firstServerPath, "blockcluster.cfg"),
+      JSON.stringify({ creationPort: 25577 }),
+    );
+    fs.writeFileSync(
+      path.join(secondServerPath, "blockcluster.cfg"),
+      "{ invalid json",
+    );
+
+    await expect(initializeConfigStore(basePath)).rejects.toThrow();
+    expect(await hasServerConfig("first-server")).toBe(false);
+
+    fs.writeFileSync(
+      path.join(secondServerPath, "blockcluster.cfg"),
+      JSON.stringify({ creationPort: 25578 }),
+    );
+    await initializeConfigStore(basePath);
+
+    expect(await getServerConfig("first-server")).toMatchObject({
+      creationPort: 25577,
+    });
+    expect(await getServerConfig("second-server")).toMatchObject({
+      creationPort: 25578,
+    });
+    expect(
+      fs.existsSync(path.join(firstServerPath, "blockcluster.cfg")),
+    ).toBe(false);
+    expect(
+      fs.existsSync(path.join(secondServerPath, "blockcluster.cfg")),
+    ).toBe(false);
+  }, 15000);
+
+  it("retries legacy file cleanup after an interrupted cleanup", async () => {
+    const basePath = createBasePath();
+    const serverPath = path.join(basePath, "legacy-server");
+    const configPath = path.join(serverPath, "blockcluster.cfg");
+    fs.mkdirSync(serverPath);
+    fs.writeFileSync(configPath, JSON.stringify({ creationPort: 25577 }));
+    const removeFile = vi.spyOn(fs, "rmSync").mockImplementationOnce(() => {
+      throw new Error("cleanup interrupted");
+    });
+
+    await expect(initializeConfigStore(basePath)).rejects.toThrow(
+      "cleanup interrupted",
+    );
+    expect(await getServerConfig("legacy-server")).toMatchObject({
+      creationPort: 25577,
+    });
+    removeFile.mockRestore();
+    await closeConfigStore();
+    await initializeConfigStore(basePath);
+
+    expect(fs.existsSync(configPath)).toBe(false);
+    expect(await getServerConfig("legacy-server")).toMatchObject({
+      creationPort: 25577,
+    });
+  }, 15000);
+
   it("is idempotent across restarts", async () => {
     const basePath = createBasePath();
     fs.mkdirSync(path.join(basePath, "srv"));

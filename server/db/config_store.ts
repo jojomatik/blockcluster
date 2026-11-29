@@ -4,7 +4,12 @@ import { PGlite } from "@electric-sql/pglite";
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { runMigrations } from "./migrations";
-import { type ServerConfigRow, serverConfigs } from "./schema";
+import {
+  legacyConfigCleanup,
+  legacyConfigImportState,
+  type ServerConfigRow,
+  serverConfigs,
+} from "./schema";
 
 export interface PersistedServerConfig {
   creationPort: number | null;
@@ -139,49 +144,99 @@ function requireDatabase() {
   return database;
 }
 
+async function resumeLegacyConfigImport(basePath: string): Promise<void> {
+  const db = requireDatabase();
+  const [importState] = await db.select().from(legacyConfigImportState).limit(1);
+
+  if (!importState?.completed) {
+    const legacyConfigs = findLegacyConfigFiles(basePath).map(
+      ({ serverName, filePath }) => ({
+        serverName,
+        filePath,
+        config: parseLegacyConfig(fs.readFileSync(filePath, "utf8")),
+      }),
+    );
+
+    await db.transaction(async (transaction) => {
+      for (const { serverName, config } of legacyConfigs) {
+        await transaction
+          .insert(serverConfigs)
+          .values({ ...toRow(serverName, config), createdAt: new Date() })
+          .onConflictDoUpdate({
+            target: serverConfigs.serverName,
+            set: toRow(serverName, config),
+          });
+      }
+
+      if (legacyConfigs.length > 0) {
+        const importedRows = await transaction
+          .select()
+          .from(serverConfigs)
+          .where(
+            inArray(
+              serverConfigs.serverName,
+              legacyConfigs.map(({ serverName }) => serverName),
+            ),
+          );
+        const rowsByName = new Map(
+          importedRows.map((row) => [row.serverName, row]),
+        );
+        for (const { serverName, config } of legacyConfigs) {
+          const row = rowsByName.get(serverName);
+          if (
+            !row ||
+            row.creationPort !== config.creationPort ||
+            JSON.stringify(row.flags) !== JSON.stringify(config.flags) ||
+            row.autostart !== config.autostart ||
+            row.pauseOnIdleEnable !== config.pauseOnIdle.enable ||
+            row.pauseOnIdleTimeout !== config.pauseOnIdle.timeout ||
+            row.javaPath !== config.javaPath
+          ) {
+            throw new Error(
+              `Legacy config import failed validation for "${serverName}".`,
+            );
+          }
+        }
+      }
+
+      if (legacyConfigs.length > 0) {
+        await transaction
+          .insert(legacyConfigCleanup)
+          .values(legacyConfigs.map(({ filePath }) => ({ filePath })))
+          .onConflictDoNothing();
+      }
+      await transaction
+        .update(legacyConfigImportState)
+        .set({ completed: true })
+        .where(eq(legacyConfigImportState.id, 1));
+    });
+  }
+
+  const pendingCleanup = await db.select().from(legacyConfigCleanup);
+  for (const { filePath } of pendingCleanup) {
+    fs.rmSync(filePath, { force: true });
+    await db
+      .delete(legacyConfigCleanup)
+      .where(eq(legacyConfigCleanup.filePath, filePath));
+  }
+}
+
 export async function initializeConfigStore(basePath: string): Promise<void> {
   const dbPath = getDbPath(basePath);
-  const dbMissing = !fs.existsSync(dbPath);
-  const legacyConfigFiles = dbMissing ? findLegacyConfigFiles(basePath) : [];
 
-  if (database && initializedPath === dbPath) {
-    return;
-  }
-  if (client) {
-    await client.close();
-  }
+  if (!(database && initializedPath === dbPath)) {
+    if (client) {
+      await client.close();
+    }
 
-  client = new PGlite(dbPath);
-  database = drizzle(client);
-  initializedPath = dbPath;
+    client = new PGlite(dbPath);
+    database = drizzle(client);
 
-  await runMigrations(client);
-
-  if (!dbMissing || legacyConfigFiles.length === 0) return;
-
-  const importedNames = legacyConfigFiles.map(({ serverName }) => serverName);
-  await Promise.all(
-    legacyConfigFiles.map(async ({ serverName, filePath }) => {
-      const content = fs.readFileSync(filePath, "utf8");
-      const parsed = parseLegacyConfig(content);
-      await upsertServerConfig(serverName, parsed);
-    }),
-  );
-
-  const importedRows = await requireDatabase()
-    .select({ serverName: serverConfigs.serverName })
-    .from(serverConfigs)
-    .where(inArray(serverConfigs.serverName, importedNames));
-
-  if (importedRows.length !== importedNames.length) {
-    throw new Error(
-      `Legacy config import failed validation: expected ${importedNames.length} rows, got ${importedRows.length}.`,
-    );
+    await runMigrations(client);
+    initializedPath = dbPath;
   }
 
-  for (const { filePath } of legacyConfigFiles) {
-    fs.rmSync(filePath, { force: true });
-  }
+  await resumeLegacyConfigImport(basePath);
 }
 
 export async function reconcileServerConfigs(

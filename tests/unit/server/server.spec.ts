@@ -29,6 +29,7 @@ import {
   closeConfigStore,
   getServerConfig,
   initializeConfigStore,
+  upsertServerConfig,
 } from "../../../server/db/config_store";
 const serverMocks = vi.hoisted(() => ({
   basePath: `${process.cwd()}/.test-server-components`,
@@ -155,6 +156,26 @@ describe("backend Server", () => {
       }),
     );
   });
+
+  it("uses the default Java runtime when there is no stored configuration", async () => {
+    await initializeConfigStore(serverMocks.basePath);
+    fs.mkdirSync(path.join(serverMocks.basePath, "without-config"), {
+      recursive: true,
+    });
+    const unconfigured = new Server({ _name: "without-config" });
+    vi.spyOn(unconfigured, "updateStatus").mockResolvedValue(undefined);
+    await unconfigured.update();
+    expect(unconfigured.javaPath).toBe("/java");
+
+    const server = new Server({ _name: "survival" });
+    vi.spyOn(server, "updateStatus").mockResolvedValue(undefined);
+    await upsertServerConfig("survival", {
+      ...(await getServerConfig("survival")),
+      javaPath: "/custom/java",
+    });
+    await server.update();
+    expect(server.javaPath).toBe("/custom/java");
+  }, 15000);
 
   it("writes updated settings to the DB config store", async () => {
     await initializeConfigStore(serverMocks.basePath);

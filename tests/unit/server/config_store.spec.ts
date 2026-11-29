@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
   closeConfigStore,
@@ -12,6 +12,10 @@ import {
   upsertServerConfig,
 } from "../../../server/db/config_store";
 import { runMigrations } from "../../../server/db/migrations";
+
+vi.mock("../../../server/components/java_runtime", () => ({
+  getJavaRuntimes: () => [{ path: "/default/java", isDefault: true }],
+}));
 
 function createBasePath(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-config-store-"));
@@ -56,6 +60,23 @@ describe("config store bootstrap", () => {
       autostart: true,
       pauseOnIdle: { enable: true, timeout: 45 },
       javaPath: "/java/custom",
+    });
+  }, 15000);
+
+  it("defaults the Java runtime when a legacy config omits it", async () => {
+    const basePath = createBasePath();
+    const serverPath = path.join(basePath, "legacy-server");
+    fs.mkdirSync(serverPath);
+    fs.writeFileSync(
+      path.join(serverPath, "blockcluster.cfg"),
+      JSON.stringify({ creationPort: 25577 }),
+    );
+
+    await initializeConfigStore(basePath);
+
+    expect(await getServerConfig("legacy-server")).toMatchObject({
+      creationPort: 25577,
+      javaPath: "/default/java",
     });
   }, 15000);
 
@@ -135,7 +156,7 @@ describe("config store bootstrap", () => {
       flags: [],
       autostart: false,
       pauseOnIdle: { enable: false, timeout: 300 },
-      javaPath: null,
+      javaPath: "/default/java",
     });
   }, 15000);
 });

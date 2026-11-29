@@ -290,7 +290,7 @@ describe("Nitro backend", () => {
       },
     );
     mocks.pidusage.mockResolvedValue({ cpu: 5, memory: 10 });
-    mocks.getJavaRuntimes.mockReturnValue([{ path: "/java" }]);
+    mocks.getJavaRuntimes.mockReturnValue([{ path: "/java", isDefault: true }]);
     mocks.listPaperVersions.mockResolvedValue(["1.21.8"]);
     mocks.listPaperBuilds.mockResolvedValue([
       { build: 9, time: "2025-01-01T00:00:00Z" },
@@ -362,7 +362,7 @@ describe("Nitro backend", () => {
     });
     expect(await invoke("GET", "/api/java-runtimes")).toEqual({
       status: 200,
-      body: [{ path: "/java" }],
+      body: [{ path: "/java", isDefault: true }],
     });
     expect((await invoke("GET", "/api/servers")).body).toEqual(
       expect.arrayContaining([
@@ -529,7 +529,10 @@ describe("Nitro backend", () => {
       path.join(serversPath, "Survival Server"),
       { version: "1.21.8", build: 9 },
     );
-    expect((await getServerConfig("Survival Server")).creationPort).toBe(25568);
+    expect(await getServerConfig("Survival Server")).toMatchObject({
+      creationPort: 25568,
+      javaPath: "/java",
+    });
   });
 
   it("rejects invalid, conflicting, and unavailable Paper creation requests", async () => {

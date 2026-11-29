@@ -3,6 +3,7 @@ import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
+import { getDefaultJavaPath } from "../components/server_config";
 import { runMigrations } from "./migrations";
 import { type ServerConfigRow, serverConfigs } from "./schema";
 
@@ -28,7 +29,7 @@ export function createDefaultPersistedServerConfig(): PersistedServerConfig {
     flags: [],
     autostart: false,
     pauseOnIdle: { ...defaultPauseOnIdle },
-    javaPath: null,
+    javaPath: getDefaultJavaPath(),
   };
 }
 
@@ -107,7 +108,12 @@ function parseLegacyConfig(content: string): PersistedServerConfig {
       timeout:
         typeof timeout === "number" && Number.isFinite(timeout) ? timeout : 300,
     },
-    javaPath: typeof parsed.javaPath === "string" ? parsed.javaPath : null,
+    javaPath:
+      parsed.javaPath === undefined
+        ? getDefaultJavaPath()
+        : typeof parsed.javaPath === "string"
+          ? parsed.javaPath
+          : null,
   };
 }
 

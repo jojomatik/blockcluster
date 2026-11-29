@@ -39,7 +39,7 @@ let database: ReturnType<typeof drizzle> | undefined;
 let initializedPath: string | undefined;
 
 function getDbPath(basePath: string): string {
-  return path.join(basePath, ".blockcluster-db");
+  return path.join(basePath, "blockcluster.db");
 }
 
 function toPersistedServerConfig(

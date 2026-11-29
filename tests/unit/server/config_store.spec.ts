@@ -3,7 +3,6 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
 import {
   closeConfigStore,
   getServerConfig,
@@ -14,7 +13,6 @@ import {
 } from "../../../server/db/config_store";
 import {
   getMigrationPlan,
-  hasMigrationMarker,
   runMigrations,
   type MigrationStep,
 } from "../../../server/db/migrations";
@@ -171,10 +169,7 @@ describe("migration runner", () => {
       plan[0] as MigrationStep,
       {
         version: "0001_broken",
-        sqlFile: "0001_manual_cleanup.sql",
-        customStep: async () => {
-          throw new Error("boom");
-        },
+        sqlFile: "0001_missing.sql",
       },
     ];
 
@@ -195,7 +190,7 @@ describe("migration runner", () => {
     await client.close();
   }, 15000);
 
-  it("runs custom/manual migration steps", async () => {
+  it("runs manual SQL migration steps", async () => {
     const dbPath = fs.mkdtempSync(
       path.join(os.tmpdir(), "blockcluster-migrations-manual-step-"),
     );
@@ -203,10 +198,10 @@ describe("migration runner", () => {
 
     await runMigrations(client);
 
-    const database = drizzle(client);
-    expect(await hasMigrationMarker(database, "legacy-port-cleanup")).toBe(
-      true,
+    const marker = await client.query<{ name: string }>(
+      "SELECT name FROM migration_markers WHERE name = 'legacy-port-cleanup' LIMIT 1",
     );
+    expect(marker.rows).toHaveLength(1);
 
     await client.close();
   }, 15000);

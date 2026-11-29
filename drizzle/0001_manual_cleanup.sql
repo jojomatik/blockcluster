@@ -6,3 +6,7 @@ CREATE TABLE IF NOT EXISTS "migration_markers" (
 UPDATE "server_configs"
 SET "flags" = '[]'::jsonb
 WHERE "flags" IS NULL;
+
+INSERT INTO "migration_markers" ("name")
+VALUES ('legacy-port-cleanup')
+ON CONFLICT DO NOTHING;

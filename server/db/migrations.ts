@@ -1,9 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { eq } from "drizzle-orm";
-import { migrationMarkers } from "./schema";
 
 const migrationStateTable = "blockcluster_migrations";
 const migrationJournalPath = path.resolve(
@@ -12,12 +9,9 @@ const migrationJournalPath = path.resolve(
 );
 const migrationDirectoryPath = path.resolve(process.cwd(), "drizzle");
 
-type DatabaseClient = ReturnType<typeof drizzle>;
-
 export interface MigrationStep {
   version: string;
   sqlFile: string;
-  customStep?: (database: DatabaseClient) => Promise<void>;
 }
 
 function readMigrationSql(sqlFile: string): string {
@@ -29,14 +23,6 @@ function escapeSqlString(value: string): string {
 }
 
 export function getMigrationPlan(): MigrationStep[] {
-  const customSteps: Record<string, MigrationStep["customStep"]> = {
-    "0001_manual_cleanup": async (database) => {
-      await database
-        .insert(migrationMarkers)
-        .values({ name: "legacy-port-cleanup" })
-        .onConflictDoNothing();
-    },
-  };
   const journal = JSON.parse(fs.readFileSync(migrationJournalPath, "utf8")) as {
     entries: Array<{ tag: string }>;
   };
@@ -44,7 +30,6 @@ export function getMigrationPlan(): MigrationStep[] {
   return journal.entries.map((entry) => ({
     version: entry.tag,
     sqlFile: `${entry.tag}.sql`,
-    customStep: customSteps[entry.tag],
   }));
 }
 
@@ -52,7 +37,6 @@ export async function runMigrations(
   client: PGlite,
   migrations: MigrationStep[] = getMigrationPlan(),
 ): Promise<void> {
-  const database = drizzle(client);
   await client.exec(
     `CREATE TABLE IF NOT EXISTS ${migrationStateTable} (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
   );
@@ -67,7 +51,6 @@ export async function runMigrations(
     await client.exec("BEGIN");
     try {
       await client.exec(readMigrationSql(migration.sqlFile));
-      if (migration.customStep) await migration.customStep(database);
       await client.exec(
         `INSERT INTO ${migrationStateTable} (version) VALUES ('${escapeSqlString(migration.version)}')`,
       );
@@ -80,16 +63,4 @@ export async function runMigrations(
       );
     }
   }
-}
-
-export async function hasMigrationMarker(
-  database: DatabaseClient,
-  markerName: string,
-): Promise<boolean> {
-  const rows = await database
-    .select({ name: migrationMarkers.name })
-    .from(migrationMarkers)
-    .where(eq(migrationMarkers.name, markerName))
-    .limit(1);
-  return rows.length > 0;
 }

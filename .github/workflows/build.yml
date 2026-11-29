@@ -30,6 +30,8 @@ jobs:
         env:
           GIT_SHA: ${{ github.sha }}
           GIT_REF: ${{ github.ref }}
+      - name: Check DB migrations are up to date
+        run: yarn db:check
       - name: Lint
         run: yarn lint
       - name: Test

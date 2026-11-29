@@ -173,7 +173,7 @@ describe("backend Server", () => {
       const saved = await getServerConfig("survival");
       expect(saved).toEqual({
         ...settings,
-        creationPort: undefined,
+        creationPort: null,
       });
       expect(update).toHaveBeenCalledTimes(1);
     } finally {

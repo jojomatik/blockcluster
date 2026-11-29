@@ -145,8 +145,8 @@ export async function getServers(): Promise<Server[]> {
     const config = await getServerConfig(server.name);
     const configuredPort = config.creationPort;
     if (hasProperties) {
-      if (configuredPort !== undefined) {
-        await updateServerCreationPort(server.name, undefined);
+      if (configuredPort !== null) {
+        await updateServerCreationPort(server.name, null);
       }
     } else if (
       typeof configuredPort === "number" &&

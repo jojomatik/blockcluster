@@ -4,10 +4,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { runMigrations } from "./migrations";
-import { serverConfigs } from "./schema";
+import { type ServerConfigRow, serverConfigs } from "./schema";
 
 export interface PersistedServerConfig {
-  creationPort?: number;
+  creationPort: number | null;
   flags: string[];
   autostart: boolean;
   pauseOnIdle: {
@@ -17,15 +17,21 @@ export interface PersistedServerConfig {
   javaPath: string | null;
 }
 
-const defaultConfig: PersistedServerConfig = {
-  flags: [],
-  autostart: false,
-  pauseOnIdle: {
-    enable: false,
-    timeout: 300,
-  },
-  javaPath: null,
+const defaultPauseOnIdle: PersistedServerConfig["pauseOnIdle"] = {
+  enable: false,
+  timeout: 300,
 };
+
+export function createDefaultPersistedServerConfig(): PersistedServerConfig {
+  return {
+    creationPort: null,
+    flags: [],
+    autostart: false,
+    pauseOnIdle: { ...defaultPauseOnIdle },
+    javaPath: null,
+  };
+}
+
 const orphanGracePeriodMs = 7 * 24 * 60 * 60 * 1000;
 
 let client: PGlite | undefined;
@@ -37,12 +43,11 @@ function getDbPath(basePath: string): string {
 }
 
 function toPersistedServerConfig(
-  row: typeof serverConfigs.$inferSelect | undefined,
+  row: ServerConfigRow | undefined,
 ): PersistedServerConfig {
-  if (!row)
-    return { ...defaultConfig, pauseOnIdle: { ...defaultConfig.pauseOnIdle } };
+  if (!row) return createDefaultPersistedServerConfig();
   return {
-    creationPort: row.creationPort ?? undefined,
+    creationPort: row.creationPort,
     flags: Array.isArray(row.flags)
       ? row.flags.filter((entry): entry is string => typeof entry === "string")
       : [],
@@ -69,6 +74,15 @@ function toRow(serverName: string, config: PersistedServerConfig) {
   };
 }
 
+function parseLegacyPort(...values: Array<unknown>): number | null {
+  for (const value of values) {
+    if (typeof value === "number" && Number.isInteger(value)) {
+      return value;
+    }
+  }
+  return null;
+}
+
 function parseLegacyConfig(content: string): PersistedServerConfig {
   const parsed = JSON.parse(content) as {
     creationPort?: unknown;
@@ -78,13 +92,7 @@ function parseLegacyConfig(content: string): PersistedServerConfig {
     pauseOnIdle?: { enable?: unknown; timeout?: unknown };
     javaPath?: unknown;
   };
-  const configuredPort =
-    typeof parsed.creationPort === "number" &&
-    Number.isInteger(parsed.creationPort)
-      ? parsed.creationPort
-      : typeof parsed.port === "number" && Number.isInteger(parsed.port)
-        ? parsed.port
-        : undefined;
+  const configuredPort = parseLegacyPort(parsed.creationPort, parsed.port);
   const timeout = parsed.pauseOnIdle?.timeout;
   return {
     creationPort: configuredPort,
@@ -244,7 +252,7 @@ export async function upsertServerConfig(
 
 export async function updateServerCreationPort(
   serverName: string,
-  creationPort: number | undefined,
+  creationPort: number | null,
 ): Promise<void> {
   const existing = await getServerConfig(serverName);
   await upsertServerConfig(serverName, {
@@ -261,12 +269,11 @@ export async function hasConfigStore(): Promise<boolean> {
   return rows.length > 0;
 }
 
-export function getConfigStoreForTests() {
-  return requireDatabase();
-}
-
-export function resetConfigStoreForTests() {
-  client = undefined;
-  database = undefined;
-  initializedPath = undefined;
+export async function hasServerConfig(serverName: string): Promise<boolean> {
+  const rows = await requireDatabase()
+    .select({ serverName: serverConfigs.serverName })
+    .from(serverConfigs)
+    .where(eq(serverConfigs.serverName, serverName))
+    .limit(1);
+  return rows.length > 0;
 }

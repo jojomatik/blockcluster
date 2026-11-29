@@ -323,7 +323,7 @@ export default class Server extends CommonServer {
       config.pauseOnIdle,
       config.javaPath,
     );
-    persisted.creationPort = config.creationPort;
+    persisted.creationPort = config.creationPort ?? undefined;
     return persisted;
   }
 
@@ -333,7 +333,7 @@ export default class Server extends CommonServer {
    */
   private async writeConfig(): Promise<void> {
     await upsertServerConfig(this.name, {
-      creationPort: this.config.creationPort,
+      creationPort: this.config.creationPort ?? null,
       flags: this.config.flags,
       autostart: this.config.autostart,
       pauseOnIdle: this.config.pauseOnIdle,

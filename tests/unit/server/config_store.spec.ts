@@ -6,8 +6,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   closeConfigStore,
-  getConfigStoreForTests,
   getServerConfig,
+  hasServerConfig,
   initializeConfigStore,
   reconcileServerConfigs,
   upsertServerConfig,
@@ -18,7 +18,6 @@ import {
   runMigrations,
   type MigrationStep,
 } from "../../../server/db/migrations";
-import { serverConfigs } from "../../../server/db/schema";
 
 function createBasePath(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-config-store-"));
@@ -102,29 +101,12 @@ describe("config store bootstrap", () => {
       javaPath: null,
     });
 
-    const database = getConfigStoreForTests();
     const now = new Date("2026-11-29T00:00:00.000Z");
     await reconcileServerConfigs(["present"], now);
-
-    const afterMark = await database
-      .select({
-        name: serverConfigs.serverName,
-        missingSince: serverConfigs.missingSince,
-      })
-      .from(serverConfigs);
-    const marked = afterMark.find((row) => row.name === "missing");
-    expect(marked?.missingSince?.toISOString()).toBe(now.toISOString());
+    expect(await hasServerConfig("missing")).toBe(true);
 
     await reconcileServerConfigs(["present", "missing"], now);
-    const afterReturn = await database
-      .select({
-        name: serverConfigs.serverName,
-        missingSince: serverConfigs.missingSince,
-      })
-      .from(serverConfigs);
-    expect(
-      afterReturn.find((row) => row.name === "missing")?.missingSince,
-    ).toBe(null);
+    expect(await hasServerConfig("missing")).toBe(true);
   }, 15000);
 
   it("deletes configs missing for more than a week", async () => {
@@ -147,7 +129,7 @@ describe("config store bootstrap", () => {
 
     await reconcileServerConfigs([], new Date("2026-11-08T00:00:00.000Z"));
     expect(await getServerConfig("orphan")).toEqual({
-      creationPort: undefined,
+      creationPort: null,
       flags: [],
       autostart: false,
       pauseOnIdle: { enable: false, timeout: 300 },

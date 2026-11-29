@@ -6,18 +6,22 @@ import { eq } from "drizzle-orm";
 import { migrationMarkers } from "./schema";
 
 const migrationStateTable = "blockcluster_migrations";
+const migrationJournalPath = path.resolve(
+  process.cwd(),
+  "drizzle/meta/_journal.json",
+);
+const migrationDirectoryPath = path.resolve(process.cwd(), "drizzle");
+
+type DatabaseClient = ReturnType<typeof drizzle>;
 
 export interface MigrationStep {
   version: string;
   sqlFile: string;
-  customStep?: (database: ReturnType<typeof drizzle>) => Promise<void>;
+  customStep?: (database: DatabaseClient) => Promise<void>;
 }
 
 function readMigrationSql(sqlFile: string): string {
-  return fs.readFileSync(
-    path.resolve(process.cwd(), "drizzle", sqlFile),
-    "utf8",
-  );
+  return fs.readFileSync(path.resolve(migrationDirectoryPath, sqlFile), "utf8");
 }
 
 function escapeSqlString(value: string): string {
@@ -25,26 +29,23 @@ function escapeSqlString(value: string): string {
 }
 
 export function getMigrationPlan(): MigrationStep[] {
-  return [
-    {
-      version: "0000_initial",
-      sqlFile: "0000_initial.sql",
+  const customSteps: Record<string, MigrationStep["customStep"]> = {
+    "0001_manual_cleanup": async (database) => {
+      await database
+        .insert(migrationMarkers)
+        .values({ name: "legacy-port-cleanup" })
+        .onConflictDoNothing();
     },
-    {
-      version: "0001_manual_cleanup",
-      sqlFile: "0001_manual_cleanup.sql",
-      customStep: async (database) => {
-        await database
-          .insert(migrationMarkers)
-          .values({ name: "legacy-port-cleanup" })
-          .onConflictDoNothing();
-      },
-    },
-    {
-      version: "0002_orphan_tracking",
-      sqlFile: "0002_orphan_tracking.sql",
-    },
-  ];
+  };
+  const journal = JSON.parse(fs.readFileSync(migrationJournalPath, "utf8")) as {
+    entries: Array<{ tag: string }>;
+  };
+
+  return journal.entries.map((entry) => ({
+    version: entry.tag,
+    sqlFile: `${entry.tag}.sql`,
+    customStep: customSteps[entry.tag],
+  }));
 }
 
 export async function runMigrations(
@@ -82,7 +83,7 @@ export async function runMigrations(
 }
 
 export async function hasMigrationMarker(
-  database: ReturnType<typeof drizzle>,
+  database: DatabaseClient,
   markerName: string,
 ): Promise<boolean> {
   const rows = await database

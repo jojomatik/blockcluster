@@ -10,16 +10,16 @@ CREATE TABLE IF NOT EXISTS "server_configs" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "legacy_config_import_state" (
   "id" integer PRIMARY KEY NOT NULL,
   "completed" boolean DEFAULT false NOT NULL
 );
-
+--> statement-breakpoint
 INSERT INTO "legacy_config_import_state" ("id", "completed")
 VALUES (1, false)
 ON CONFLICT ("id") DO NOTHING;
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "legacy_config_cleanup" (
   "file_path" text PRIMARY KEY NOT NULL
 );

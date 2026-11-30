@@ -13,8 +13,12 @@
         },
         "home": {
           "title": "Accueil"
+        },
+        "users": {
+          "title": "Utilisateurs"
         }
-      }
+      },
+      "logout": "Se déconnecter"
     },
     "footer": {
       "notice": {
@@ -154,6 +158,43 @@
           "unknown": "Inconnu"
         },
         "update_status": "Actualiser le statut"
+      },
+      "auth": {
+        "username": "Nom d'utilisateur",
+        "password": "Mot de passe",
+        "password_hint": "Au moins 8 caractères"
+      },
+      "login": {
+        "title": "Connexion",
+        "submit": "Se connecter",
+        "error": "Nom d'utilisateur ou mot de passe invalide."
+      },
+      "setup": {
+        "title": "Configurer blockcluster",
+        "description": "Créez le premier compte administrateur.",
+        "submit": "Créer l'administrateur",
+        "error": "Échec de la configuration. Vérifiez le nom d'utilisateur et le mot de passe (au moins 8 caractères)."
+      },
+      "users": {
+        "title": "Gestion des utilisateurs",
+        "role": "Rôle",
+        "actions": "Actions",
+        "delete": "Supprimer",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "error": "L'action a échoué.",
+        "create": {
+          "title": "Créer un utilisateur",
+          "submit": "Créer"
+        },
+        "reset_password": {
+          "action": "Réinitialiser le mot de passe",
+          "title": "Réinitialiser le mot de passe de {user}"
+        },
+        "server_roles": {
+          "edit": "Rôles serveur",
+          "title": "Rôles serveur de {user}"
+        }
       }
     }
   },

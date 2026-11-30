@@ -95,9 +95,7 @@ export async function endSession(event: H3Event): Promise<void> {
 /**
  * Returns the signed in user of the request, if any.
  */
-export async function getRequestUser(
-  event: H3Event,
-): Promise<AuthUser | null> {
+export async function getRequestUser(event: H3Event): Promise<AuthUser | null> {
   if (event.context.authUser !== undefined)
     return event.context.authUser as AuthUser | null;
   const user = await resolveToken(getCookie(event, SESSION_COOKIE));

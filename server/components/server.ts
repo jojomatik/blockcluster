@@ -224,9 +224,12 @@ export default class Server extends CommonServer {
       if (this.messages.length > 50)
         this.messages = this.messages.slice(this.messages.length - 50);
     }
-    io.to(serverRoom(this.name)).emit("server_" + encodeURIComponent(this.name), {
-      message: message,
-    });
+    io.to(serverRoom(this.name)).emit(
+      "server_" + encodeURIComponent(this.name),
+      {
+        message: message,
+      },
+    );
   }
 
   /**
@@ -348,9 +351,12 @@ export default class Server extends CommonServer {
    * Only fields in the common superclass are transported.
    */
   sendServerData() {
-    io.to(serverRoom(this.name)).emit("server_" + encodeURIComponent(this.name), {
-      serverInfo: this.strip(),
-    });
+    io.to(serverRoom(this.name)).emit(
+      "server_" + encodeURIComponent(this.name),
+      {
+        serverInfo: this.strip(),
+      },
+    );
     if (this.status === ServerStatus.Starting && this.timeout === null) {
       this.timeout = setInterval(async () => {
         await this.updateStatus();

@@ -7,6 +7,20 @@ test("The backend answers the version API", async ({ request }) => {
   expect(await response.json()).toEqual({ version: expect.any(String) });
 });
 
+test("The API denies anonymous access", async ({ request }) => {
+  const response = await request.get("/api/servers");
+  expect(response.status()).toBe(401);
+});
+
+test.describe("Anonymous visitors", () => {
+  test.use({ anonymous: true });
+
+  test("are redirected to the login or setup page", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/(login|setup)$/);
+  });
+});
+
 test("The container serves the working homepage", async ({
   page,
 }, testInfo) => {

@@ -36,6 +36,22 @@ blockcluster has been migrated to [Nuxt 4](https://nuxt.com) (Vue 3 and Vuetify 
 - **Removed and replaced libraries:** `express` and `dotenv` (backend), `vue-class-component`, `vue-property-decorator`, `vue-meta`, `vue-router` (now Nuxt's router), `vue-socket.io-extended` (now `socket.io-client` directly), `moment` (now `dayjs`), `vue-apexcharts` (now `vue3-apexcharts`), `command-exists` (unmaintained, replaced by an internal helper), and the Vue CLI toolchain with Jest (now Nuxt, Vite and Vitest).
 - **Node.js:** Node.js 22.12 or newer is required for manual setups and builds.
 
+## Authentication and permissions
+Authentication is always required. The first time blockcluster is opened with no users, it shows a **setup page** where you create the first administrator. Until then every API route and socket connection is locked. Existing instances get the new database tables automatically on the next start and then show the setup page.
+
+There is no password reset flow yet. Admins can reset the password of other users on the user management page.
+
+**Global roles**
+- `admin`: can do everything, including creating and deleting servers and managing users.
+- `user`: can do nothing by default and only sees servers they were granted a server role for.
+
+**Server roles** (assigned per user and server by an admin; each role includes the ones below it)
+- `viewer`: view the server, its status and console output.
+- `operator`: additionally start, stop, restart, pause and use the console.
+- `manager`: additionally change settings, flags and the executable.
+
+Sessions are stored as hashes in the database and sent as an HttpOnly cookie. Postgres row level security protects the `users`, `sessions` and `server_roles` tables for authenticated requests (data visibility). Actions of the server process (e.g. starting a server) are checked in the application.
+
 ## Setup 
 ### Setup with docker (recommended)
 Prerequisites:

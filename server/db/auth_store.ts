@@ -1,9 +1,5 @@
 import { and, asc, eq, gt, inArray, lt, sql } from "drizzle-orm";
-import type {
-  AuthUser,
-  GlobalRole,
-  ServerRole,
-} from "#shared/components/auth";
+import type { AuthUser, GlobalRole, ServerRole } from "#shared/components/auth";
 import { requireDatabase } from "./config_store";
 import { serverRoles, sessions, users } from "./schema";
 
@@ -150,7 +146,10 @@ export async function resolveSession(
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(
-      and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, sql`now()`)),
+      and(
+        eq(sessions.tokenHash, tokenHash),
+        gt(sessions.expiresAt, sql`now()`),
+      ),
     )
     .limit(1);
   if (!row) return null;

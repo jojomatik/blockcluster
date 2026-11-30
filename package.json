@@ -13,7 +13,6 @@
     "start": "node .output/server/index.mjs",
     "postinstall": "nuxi prepare",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
     "db:check": "node scripts/check-drizzle-migrations.ts",
     "test:unit": "vitest run --coverage",
     "lint": "eslint . --max-warnings 0",

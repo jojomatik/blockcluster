@@ -146,7 +146,10 @@ function requireDatabase() {
 
 async function resumeLegacyConfigImport(basePath: string): Promise<void> {
   const db = requireDatabase();
-  const [importState] = await db.select().from(legacyConfigImportState).limit(1);
+  const [importState] = await db
+    .select()
+    .from(legacyConfigImportState)
+    .limit(1);
 
   if (!importState?.completed) {
     const legacyConfigs = findLegacyConfigFiles(basePath).map(

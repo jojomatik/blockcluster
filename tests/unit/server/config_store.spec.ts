@@ -10,8 +10,8 @@ import {
   initializeConfigStore,
   reconcileServerConfigs,
   upsertServerConfig,
-} from "../../../server/db/config_store";
-import { runMigrations } from "../../../server/db/migrations";
+} from "#server/db/config_store.ts";
+import { runMigrations } from "#server/db/migrations.ts";
 
 vi.mock("../../../server/components/java_runtime", () => ({
   getJavaRuntimes: () => [{ path: "/default/java", isDefault: true }],
@@ -110,12 +110,12 @@ describe("config store bootstrap", () => {
     expect(await getServerConfig("second-server")).toMatchObject({
       creationPort: 25578,
     });
-    expect(
-      fs.existsSync(path.join(firstServerPath, "blockcluster.cfg")),
-    ).toBe(false);
-    expect(
-      fs.existsSync(path.join(secondServerPath, "blockcluster.cfg")),
-    ).toBe(false);
+    expect(fs.existsSync(path.join(firstServerPath, "blockcluster.cfg"))).toBe(
+      false,
+    );
+    expect(fs.existsSync(path.join(secondServerPath, "blockcluster.cfg"))).toBe(
+      false,
+    );
   }, 15000);
 
   it("retries legacy file cleanup after an interrupted cleanup", async () => {

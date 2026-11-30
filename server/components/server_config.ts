@@ -20,6 +20,10 @@ import { getDefaultRuntime } from "#shared/components/java_runtime";
 import { getJavaRuntimes } from "./java_runtime";
 import type { PauseOnIdleType } from "#shared/components/server";
 
+export function getDefaultJavaPath(): string {
+  return getDefaultRuntime(getJavaRuntimes()).path;
+}
+
 /**
  * A class that represents the config file of a server.
  */
@@ -64,7 +68,7 @@ export default class ServerConfig {
       enable: false,
       timeout: 300,
     },
-    javaPath: string | null = getDefaultRuntime(getJavaRuntimes()).path,
+    javaPath: string | null = getDefaultJavaPath(),
   ) {
     this.flags = flags;
     this.autostart = autostart;

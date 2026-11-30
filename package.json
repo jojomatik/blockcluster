@@ -12,6 +12,8 @@
     "build": "nuxi build",
     "start": "node .output/server/index.mjs",
     "postinstall": "nuxi prepare",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "node scripts/check-drizzle-migrations.ts",
     "test:unit": "vitest run --coverage",
     "lint": "eslint . --max-warnings 0",
     "semantic-release": "semantic-release",
@@ -21,9 +23,11 @@
     "chromatic": "chromatic"
   },
   "dependencies": {
+    "@electric-sql/pglite": "0.5.14",
     "@jojomatik/nuxt-bundle": "2.0.3",
     "apexcharts": "8.9.1",
     "dayjs": "1.11.23",
+    "drizzle-orm": "0.45.4",
     "engine.io": "6.6.13",
     "minecraft-protocol": "1.68.0",
     "nuxt": "4.6.4",
@@ -43,6 +47,7 @@
     "@types/pidusage": "2.0.5",
     "@types/properties-reader": "2.1.3",
     "@types/semver": "7.8.0",
+    "drizzle-kit": "0.31.11",
     "@vitest/coverage-v8": "5.1.1",
     "@vue/test-utils": "2.6.0",
     "eslint": "10.15.0",

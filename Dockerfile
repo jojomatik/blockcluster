@@ -15,6 +15,7 @@ RUN yarn install --frozen-lockfile
 COPY app ./app/
 COPY server ./server/
 COPY shared ./shared/
+COPY drizzle ./drizzle/
 COPY public ./public/
 # Copy license.
 COPY LICENSE ./
@@ -61,6 +62,7 @@ FROM base AS base-develop
 COPY package.json yarn.lock ./
 COPY nuxt.config.ts vuetify-options.ts tsconfig.json ./
 COPY locales ./locales/
+COPY drizzle ./drizzle/
 RUN apk add --no-cache npm && npm install -g --ignore-scripts yarn@1.22.22
 RUN yarn install --frozen-lockfile
 
@@ -70,6 +72,7 @@ RUN chown -R 1080:1080 node_modules/.cache .nuxt .data
 
 FROM base-${ENVIRONMENT}
 COPY --from=builder /usr/games/blockcluster/.output .output
+COPY --from=builder /usr/games/blockcluster/drizzle ./drizzle
 
 # Add group and user
 RUN addgroup -S blockcluster -g 1080 && \

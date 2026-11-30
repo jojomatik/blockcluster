@@ -31,6 +31,8 @@ import type { ServerPropertiesFile } from "#shared/components/server_properties"
 import { getPropertiesFromFile } from "#shared/components/server_properties";
 import pidusage from "pidusage";
 import ResourceUsage from "#shared/components/resource_usage";
+import { attachSocketAuth, refreshSocketAccess } from "./utils/socket_auth";
+import { deleteExpiredSessions } from "./db/auth_store";
 import {
   closeConfigStore,
   getServerConfig,
@@ -216,6 +218,17 @@ async function measureUsage(measuringTime?: number) {
  * The socket io instance.
  */
 export const io = new socketio.Server({ serveClient: false });
+attachSocketAuth(io, () => servers.map((server) => server.name));
+
+/**
+ * Re-evaluates the permissions of all connected sockets, e.g. after roles changed or a user signed out.
+ */
+export function updateSocketAccess(): Promise<void> {
+  return refreshSocketAccess(
+    io,
+    servers.map((server) => server.name),
+  );
+}
 
 /**
  * The files watched for start requests of single servers.
@@ -260,6 +273,8 @@ export async function startBackend(): Promise<void> {
 
   usageInterval = setInterval(async () => {
     const time: number = Date.now();
+    await deleteExpiredSessions().catch(console.error);
+    await updateSocketAccess().catch(console.error);
     await measureUsage(time);
     io.emit("SYSTEM_USAGE", systemUsage);
     for (const server of servers) {

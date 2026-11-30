@@ -9,6 +9,7 @@ import {
   legacyConfigImportState,
   type ServerConfigRow,
   serverConfigs,
+  serverRoles,
 } from "./schema";
 
 export interface PersistedServerConfig {
@@ -139,7 +140,7 @@ function findLegacyConfigFiles(
   return files;
 }
 
-function requireDatabase() {
+export function requireDatabase() {
   if (!database) throw new Error("Configuration database is not initialized");
   return database;
 }
@@ -294,6 +295,9 @@ export async function reconcileServerConfigs(
     await requireDatabase()
       .delete(serverConfigs)
       .where(inArray(serverConfigs.serverName, deleteConfigs));
+    await requireDatabase()
+      .delete(serverRoles)
+      .where(inArray(serverRoles.serverName, deleteConfigs));
   }
 }
 

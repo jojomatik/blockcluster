@@ -1,8 +1,8 @@
 import { defineEventHandler, sendNoContent } from "h3";
-import { findServer } from "../../../utils/api";
+import { findServerWithRole } from "../../../utils/api";
 
 export default defineEventHandler(async (event) => {
-  const server = await findServer(event);
+  const server = await findServerWithRole(event, "manager");
 
   await server.acceptEula();
   return sendNoContent(event, 202);

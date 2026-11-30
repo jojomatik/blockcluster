@@ -2,11 +2,15 @@ import {
   boolean,
   doublePrecision,
   integer,
+  index,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const serverConfigs = pgTable("server_configs", {
   serverName: text("server_name").primaryKey(),
@@ -36,4 +40,51 @@ export const legacyConfigCleanup = pgTable("legacy_config_cleanup", {
   filePath: text("file_path").primaryKey(),
 });
 
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    username: text("username").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").$type<"admin" | "user">().notNull().default("user"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("users_username_lower_idx").on(sql`lower(${table.username})`),
+  ],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("sessions_user_id_idx").on(table.userId)],
+);
+
+export const serverRoles = pgTable(
+  "server_roles",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    serverName: text("server_name").notNull(),
+    role: text("role").$type<"viewer" | "operator" | "manager">().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.serverName] })],
+);
+
 export type ServerConfigRow = typeof serverConfigs.$inferSelect;
+export type UserRow = typeof users.$inferSelect;

@@ -5,7 +5,7 @@ import {
   sendNoContent,
 } from "h3";
 import { z } from "zod";
-import { findServer } from "../../../utils/api";
+import { findServerWithRole } from "../../../utils/api";
 
 const updateBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("existing"), file: z.string() }),
@@ -18,7 +18,7 @@ const updateBodySchema = z.discriminatedUnion("type", [
 ]);
 
 export default defineEventHandler(async (event) => {
-  const server = await findServer(event);
+  const server = await findServerWithRole(event, "manager");
   const body = await readValidatedBody(event, updateBodySchema.parse);
   let update:
     "build" | "patch" | { file: string } | { version: string; build: number };

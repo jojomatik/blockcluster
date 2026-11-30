@@ -43,6 +43,7 @@ import {
   restoreOldJar,
 } from "./paper";
 import { getServerConfig, upsertServerConfig } from "../db/config_store";
+import { serverRoom } from "../utils/socket_auth";
 
 /**
  * The server side implementation of {@link CommonServer} with additional methods that won't run on the client side.
@@ -223,7 +224,7 @@ export default class Server extends CommonServer {
       if (this.messages.length > 50)
         this.messages = this.messages.slice(this.messages.length - 50);
     }
-    io.emit("server_" + encodeURIComponent(this.name), {
+    io.to(serverRoom(this.name)).emit("server_" + encodeURIComponent(this.name), {
       message: message,
     });
   }
@@ -347,7 +348,7 @@ export default class Server extends CommonServer {
    * Only fields in the common superclass are transported.
    */
   sendServerData() {
-    io.emit("server_" + encodeURIComponent(this.name), {
+    io.to(serverRoom(this.name)).emit("server_" + encodeURIComponent(this.name), {
       serverInfo: this.strip(),
     });
     if (this.status === ServerStatus.Starting && this.timeout === null) {

@@ -42,7 +42,7 @@ const { mockIoEmit, mockGetJavaRuntimes } = serverMocks;
 vi.mock("pixelheads", () => ({ getFaceAsBase64: vi.fn() }));
 vi.mock("../../../server/backend", () => ({
   basePath: serverMocks.basePath,
-  io: { emit: serverMocks.mockIoEmit },
+  io: { to: () => ({ emit: serverMocks.mockIoEmit }) },
 }));
 
 vi.mock("../../../server/components/paper", () => ({

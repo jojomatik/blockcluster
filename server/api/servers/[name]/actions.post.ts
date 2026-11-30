@@ -1,14 +1,16 @@
 import { defineEventHandler, readValidatedBody, sendNoContent } from "h3";
 import { z } from "zod";
-import { findServer } from "../../../utils/api";
+import { requireAdmin } from "../../../utils/auth";
+import { findServerWithRole } from "../../../utils/api";
 
 const actionBodySchema = z.object({
   action: z.enum(["start", "stop", "pause", "restart", "deleteWorld"]),
 });
 
 export default defineEventHandler(async (event) => {
-  const server = await findServer(event);
+  const server = await findServerWithRole(event, "operator");
   const { action } = await readValidatedBody(event, actionBodySchema.parse);
+  if (action === "deleteWorld") await requireAdmin(event);
 
   const runAction = async () => {
     switch (action) {

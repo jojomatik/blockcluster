@@ -4,17 +4,18 @@ import { z } from "zod";
 import { servers } from "../backend";
 import type { ServerRole } from "#shared/components/auth";
 import type Server from "../components/server";
-import { requireServerRole } from "./auth";
+import { requireAdmin, requireServerRole } from "./auth";
 
 /**
- * Throws a 404 unless the database viewer is enabled.
+ * Throws a 404 unless the database viewer is enabled and a 403 unless the user is an admin.
  *
  * @param event the current request event.
  */
-export function requireDbViewer(event: H3Event): void {
+export async function requireDbViewer(event: H3Event): Promise<void> {
   if (!useRuntimeConfig(event).public.dbViewer) {
     throw createError({ statusCode: 404, statusMessage: "Not found" });
   }
+  await requireAdmin(event);
 }
 
 const serverNameParamsSchema = z.object({ name: z.string().min(1) });

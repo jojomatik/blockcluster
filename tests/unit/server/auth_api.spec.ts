@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   }>,
   updateSocketAccess: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("nitropack/runtime", () => ({
+  useRuntimeConfig: () => ({ public: { dbViewer: true } }),
+}));
 vi.mock("../../../server/backend", () => ({
   servers: mocks.servers,
   updateSocketAccess: mocks.updateSocketAccess,
@@ -114,6 +117,13 @@ beforeAll(async () => {
         return { name: server.name };
       }),
     );
+  router.get(
+    "/api/admin/db/tables",
+    defineEventHandler(async (event) => {
+      await api.requireDbViewer(event);
+      return [];
+    }),
+  );
   router.get(
     "/api/other",
     defineEventHandler(() => ({ secret: true })),
@@ -342,6 +352,17 @@ describe("authentication flow", () => {
         })
       ).status,
     ).toBe(404);
+  });
+
+  it("only lets admins use the database viewer", async () => {
+    const url = "/api/admin/db/tables";
+    expect((await request("GET", url, { cookie: userCookie })).status).toBe(
+      403,
+    );
+    expect((await request("GET", url)).status).toBe(401);
+    expect((await request("GET", url, { cookie: adminCookie })).status).toBe(
+      200,
+    );
   });
 
   it("resets passwords, invalidating the old sessions", async () => {

@@ -1,5 +1,5 @@
 /**
- * Redirects visitors to the setup or login page until they are authenticated and keeps non-admins out of the user management.
+ * Redirects visitors to the setup or login page until they are authenticated and keeps non-admins out of the user management and admin pages.
  */
 export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuth();
@@ -12,7 +12,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return to.path === "/login" ? undefined : navigateTo("/login");
   }
   if (to.path === "/login" || to.path === "/setup") return navigateTo("/");
-  if (to.path.startsWith("/users") && !auth.isAdmin.value) {
+  if (
+    (to.path.startsWith("/users") || to.path.startsWith("/admin")) &&
+    !auth.isAdmin.value
+  ) {
     return navigateTo("/");
   }
 });

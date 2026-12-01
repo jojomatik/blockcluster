@@ -348,10 +348,7 @@ const { t } = useI18n();
 const route = useRoute();
 const socket = useSocket();
 const auth = useAuth();
-
-// Only a UI hint. The server enforces the real permissions.
-const canOperate = computed(() => auth.can(server.name, "operator"));
-const canManage = computed(() => auth.can(server.name, "manager"));
+const { canOperate, canManage } = useServerPermissions(server.name);
 
 const detailed = props.detailed === true;
 

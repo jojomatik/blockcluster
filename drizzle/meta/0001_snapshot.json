@@ -1,5 +1,5 @@
 {
-  "id": "5b0f2ab3-af94-4e43-aaa2-9ecd719dc7c9",
+  "id": "5d0be169-b5d4-4605-ae5c-375396ca6785",
   "prevId": "6a4a26eb-7d7e-4167-87a3-f461c1949325",
   "version": "7",
   "dialect": "postgresql",
@@ -124,7 +124,17 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
+      "policies": {
+        "server_configs_select": {
+          "name": "server_configs_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "blockcluster_app"
+          ],
+          "using": "auth.is_admin() OR EXISTS (\n        SELECT 1 FROM \"server_roles\"\n        WHERE \"server_roles\".\"server_name\" = \"server_configs\".\"server_name\"\n          AND \"server_roles\".\"user_id\" = auth.uid()\n      )"
+        }
+      },
       "checkConstraints": {},
       "isRLSEnabled": false
     },
@@ -177,7 +187,27 @@
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
+      "policies": {
+        "server_roles_select": {
+          "name": "server_roles_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "blockcluster_app"
+          ],
+          "using": "\"server_roles\".\"user_id\" = auth.uid() OR auth.is_admin()"
+        },
+        "server_roles_admin_write": {
+          "name": "server_roles_admin_write",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "blockcluster_app"
+          ],
+          "using": "auth.is_admin()",
+          "withCheck": "auth.is_admin()"
+        }
+      },
       "checkConstraints": {},
       "isRLSEnabled": false
     },
@@ -245,7 +275,18 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
+      "policies": {
+        "sessions_owner_or_admin": {
+          "name": "sessions_owner_or_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "blockcluster_app"
+          ],
+          "using": "\"sessions\".\"user_id\" = auth.uid() OR auth.is_admin()",
+          "withCheck": "\"sessions\".\"user_id\" = auth.uid() OR auth.is_admin()"
+        }
+      },
       "checkConstraints": {},
       "isRLSEnabled": false
     },
@@ -313,7 +354,27 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
+      "policies": {
+        "users_select": {
+          "name": "users_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "blockcluster_app"
+          ],
+          "using": "\"users\".\"id\" = auth.uid() OR auth.is_admin()"
+        },
+        "users_admin_write": {
+          "name": "users_admin_write",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "blockcluster_app"
+          ],
+          "using": "auth.is_admin()",
+          "withCheck": "auth.is_admin()"
+        }
+      },
       "checkConstraints": {},
       "isRLSEnabled": false
     }

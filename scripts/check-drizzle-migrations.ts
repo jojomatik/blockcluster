@@ -53,12 +53,22 @@ function normalizeDefaultExpression(value: string | null): string | null {
   return normalized;
 }
 
+// The generated migrations only contain what the schema declares. Policies reference the role and auth functions that the hand-written migrations create.
+const generatedPrelude = `
+  CREATE ROLE "blockcluster_app" NOLOGIN;
+  CREATE SCHEMA "auth";
+  CREATE FUNCTION "auth"."uid"() RETURNS text LANGUAGE sql AS 'SELECT NULL::text';
+  CREATE FUNCTION "auth"."is_admin"() RETURNS boolean LANGUAGE sql AS 'SELECT false';
+`;
+
 async function applySqlMigrations(
   databaseDirectory: string,
   sqlDirectory: string,
   sqlFiles: string[],
+  prelude?: string,
 ): Promise<PGlite> {
   const client = new PGlite(databaseDirectory);
+  if (prelude) await client.exec(prelude);
   await sqlFiles.reduce<Promise<void>>((previous, migrationFile) => {
     return previous.then(async () => {
       await client.exec(
@@ -175,6 +185,7 @@ async function main(): Promise<void> {
     generatedDbDir,
     generatedOutDir,
     generatedSqlFiles,
+    generatedPrelude,
   );
 
   try {

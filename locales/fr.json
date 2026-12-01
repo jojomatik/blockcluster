@@ -8,6 +8,9 @@
         "fr": "Français"
       },
       "navigation": {
+        "database": {
+          "title": "Base de données"
+        },
         "home": {
           "title": "Accueil"
         }
@@ -34,6 +37,11 @@
           "license": "Licence"
         },
         "title": "Sur {name}"
+      },
+      "database": {
+        "empty": "Cette table ne contient aucune ligne.",
+        "table": "Table",
+        "title": "Base de données"
       },
       "home": {
         "create_server": {

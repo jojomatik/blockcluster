@@ -63,6 +63,8 @@ export default defineNuxtConfig({
       gitSha:
         process.env.GIT_SHA ??
         (process.env.NODE_ENV !== "production" ? "development" : ""),
+      // Enabled in development; set NUXT_PUBLIC_DB_VIEWER=true to enable in production.
+      dbViewer: process.env.NODE_ENV !== "production",
     },
   },
   nitro: {

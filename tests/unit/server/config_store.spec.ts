@@ -5,9 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
   closeConfigStore,
+  createDefaultPersistedServerConfig,
+  getDbTablePage,
   getServerConfig,
   hasServerConfig,
   initializeConfigStore,
+  listDbTables,
   reconcileServerConfigs,
   upsertServerConfig,
 } from "#server/db/config_store.ts";
@@ -222,6 +225,50 @@ describe("config store bootstrap", () => {
       pauseOnIdle: { enable: false, timeout: 300 },
       javaPath: null,
     });
+  }, 15000);
+});
+
+describe("db viewer helpers", () => {
+  it("lists tables and pages and sorts rows, rejecting unknown names", async () => {
+    await initializeConfigStore(createBasePath());
+    await upsertServerConfig("b", {
+      ...createDefaultPersistedServerConfig(),
+      autostart: true,
+    });
+    await upsertServerConfig("a", createDefaultPersistedServerConfig());
+
+    expect(await listDbTables()).toContain("server_configs");
+
+    const sorted = await getDbTablePage("server_configs", {
+      page: 1,
+      itemsPerPage: 1,
+      sortBy: "server_name",
+      sortOrder: "desc",
+    });
+    expect(sorted?.total).toBe(2);
+    expect(sorted?.columns).toContain("server_name");
+    expect(sorted?.rows.map((row) => row.server_name)).toEqual(["b"]);
+
+    const second = await getDbTablePage("server_configs", {
+      page: 2,
+      itemsPerPage: 1,
+      sortBy: "server_name",
+      sortOrder: "desc",
+    });
+    expect(second?.rows.map((row) => row.server_name)).toEqual(["a"]);
+
+    expect(
+      await getDbTablePage('server_configs"; DROP TABLE x; --', {
+        page: 1,
+        itemsPerPage: 10,
+      }),
+    ).toBeUndefined();
+    const ignoredSort = await getDbTablePage("server_configs", {
+      page: 1,
+      itemsPerPage: 10,
+      sortBy: "nope; DROP TABLE x",
+    });
+    expect(ignoredSort?.total).toBe(2);
   }, 15000);
 });
 

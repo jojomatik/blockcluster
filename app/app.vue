@@ -37,6 +37,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <v-tabs color="secondary" class="ml-4">
         <v-tab to="/">{{ t("gui.appbar.navigation.home.title") }}</v-tab>
         <v-tab to="/about">{{ t("gui.appbar.navigation.about.title") }}</v-tab>
+        <v-tab v-if="config.public.dbViewer" to="/admin/db">{{
+          t("gui.appbar.navigation.database.title")
+        }}</v-tab>
       </v-tabs>
 
       <div class="d-flex align-center ml-auto">

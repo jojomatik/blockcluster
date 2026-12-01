@@ -24,6 +24,12 @@ const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
  * Denies all API requests by default. Requests without a valid session are rejected, as is everything but the setup
  * endpoints while no user exists. State changing requests must come from the same origin.
  */
+function trimTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === "/") end--;
+  return path.slice(0, end);
+}
+
 export default defineEventHandler(async (event) => {
   const { pathname } = getRequestURL(event);
   if (!pathname.startsWith("/api/")) return;
@@ -43,7 +49,7 @@ export default defineEventHandler(async (event) => {
       });
   }
 
-  if (publicRoutes.has(pathname.replace(/\/+$/, ""))) return;
+  if (publicRoutes.has(trimTrailingSlashes(pathname))) return;
 
   if (!(await getRequestUser(event))) {
     const setupRequired = (await countUsers()) === 0;

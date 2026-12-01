@@ -38,7 +38,7 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
  * switches to the unprivileged `blockcluster_app` role. Bootstrap, login and session lookups, where the identity is not
  * known yet, use the privileged connection directly.
  */
-export async function withContext<T>(
+export function withContext<T>(
   context: DbContext,
   callback: (transaction: Transaction) => Promise<T>,
 ): Promise<T> {

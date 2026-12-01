@@ -55,9 +55,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <v-table>
         <thead>
           <tr>
-            <th>{{ t("gui.views.auth.username") }}</th>
-            <th>{{ t("gui.views.users.role") }}</th>
-            <th>{{ t("gui.views.users.actions") }}</th>
+            <th scope="col">{{ t("gui.views.auth.username") }}</th>
+            <th scope="col">{{ t("gui.views.users.role") }}</th>
+            <th scope="col">{{ t("gui.views.users.actions") }}</th>
           </tr>
         </thead>
         <tbody>

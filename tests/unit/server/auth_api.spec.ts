@@ -272,7 +272,7 @@ describe("authentication flow", () => {
       ).status,
     ).toBe(403);
     const list = await request("GET", "/api/users", { cookie: adminCookie });
-    expect((list.body as unknown as unknown[]).length).toBe(2);
+    expect(list.body as unknown[]).toHaveLength(2);
 
     // A user can see nothing by default.
     for (const role of ["viewer", "operator", "manager"])

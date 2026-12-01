@@ -31,13 +31,14 @@ async function syncRooms(
   serverNames: string[],
 ): Promise<void> {
   const desired = desiredRooms(user, serverNames);
-  for (const room of member.rooms) {
-    if (room.startsWith(roomPrefix) && !desired.has(room))
-      await member.leave(room);
-  }
-  for (const room of desired) {
-    if (!member.rooms.has(room)) await member.join(room);
-  }
+  const stale = [...member.rooms].filter(
+    (room) => room.startsWith(roomPrefix) && !desired.has(room),
+  );
+  const missing = [...desired].filter((room) => !member.rooms.has(room));
+  await Promise.all([
+    ...stale.map((room) => member.leave(room)),
+    ...missing.map((room) => member.join(room)),
+  ]);
 }
 
 /**
@@ -85,12 +86,15 @@ export async function refreshSocketAccess(
   io: SocketServer,
   serverNames: string[],
 ): Promise<void> {
-  for (const socket of await io.fetchSockets()) {
-    const user = await resolveToken(socket.data.token as string | undefined);
-    if (!user) {
-      socket.disconnect(true);
-      continue;
-    }
-    await syncRooms(socket, user, serverNames);
-  }
+  const sockets = await io.fetchSockets();
+  await Promise.all(
+    sockets.map(async (socket) => {
+      const user = await resolveToken(socket.data.token as string | undefined);
+      if (!user) {
+        socket.disconnect(true);
+        return;
+      }
+      await syncRooms(socket, user, serverNames);
+    }),
+  );
 }

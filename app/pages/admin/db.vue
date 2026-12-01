@@ -45,9 +45,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           must-sort
           density="compact"
         >
-          <template #item="{ item, columns }">
+          <template #item="{ item, columns: itemColumns }">
             <tr>
-              <td v-for="column in columns" :key="column.key ?? ''">
+              <td v-for="column in itemColumns" :key="column.key ?? ''">
                 {{ formatValue(item[column.key ?? ""]) }}
               </td>
             </tr>
@@ -103,7 +103,14 @@ function resetView() {
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return "";
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  if (typeof value === "string") return value;
+  if (
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint"
+  )
+    return String(value);
+  return JSON.stringify(value) ?? "";
 }
 
 async function load() {

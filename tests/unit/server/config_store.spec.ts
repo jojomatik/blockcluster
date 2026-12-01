@@ -257,6 +257,13 @@ describe("db viewer helpers", () => {
     });
     expect(second?.rows.map((row) => row.server_name)).toEqual(["a"]);
 
+    const ascending = await getDbTablePage("server_configs", {
+      page: 1,
+      itemsPerPage: 10,
+      sortBy: "server_name",
+    });
+    expect(ascending?.rows.map((row) => row.server_name)).toEqual(["a", "b"]);
+
     expect(
       await getDbTablePage('server_configs"; DROP TABLE x; --', {
         page: 1,

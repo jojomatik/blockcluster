@@ -366,11 +366,10 @@ export async function getDbTablePage(
   const columns = columnResult.rows.map((row) => row.column_name);
 
   const quotedTable = quoteIdentifier(table);
+  const sortDirection = options.sortOrder === "desc" ? "DESC" : "ASC";
   const orderBy =
     options.sortBy && columns.includes(options.sortBy)
-      ? `${quoteIdentifier(options.sortBy)} ${
-          options.sortOrder === "desc" ? "DESC" : "ASC"
-        }`
+      ? `${quoteIdentifier(options.sortBy)} ${sortDirection}`
       : "ctid";
   const offset = (options.page - 1) * options.itemsPerPage;
 

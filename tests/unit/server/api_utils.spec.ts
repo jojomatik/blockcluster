@@ -10,6 +10,7 @@ import {
 import { findServer } from "../../../server/utils/api";
 
 const apiMocks = vi.hoisted(() => ({ servers: [] as Array<{ name: string }> }));
+vi.mock("nitropack/runtime", () => ({ useRuntimeConfig: vi.fn() }));
 vi.mock("../../../server/backend", () => ({ servers: apiMocks.servers }));
 
 let server: http.Server | undefined;

@@ -1,7 +1,19 @@
 import { createError, getValidatedRouterParams, type H3Event } from "h3";
+import { useRuntimeConfig } from "nitropack/runtime";
 import { z } from "zod";
 import { servers } from "../backend";
 import type Server from "../components/server";
+
+/**
+ * Throws a 404 unless the database viewer is enabled.
+ *
+ * @param event the current request event.
+ */
+export function requireDbViewer(event: H3Event): void {
+  if (!useRuntimeConfig(event).public.dbViewer) {
+    throw createError({ statusCode: 404, statusMessage: "Not found" });
+  }
+}
 
 const serverNameParamsSchema = z.object({ name: z.string().min(1) });
 

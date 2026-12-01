@@ -11,6 +11,9 @@
         "about": {
           "title": "Über"
         },
+        "database": {
+          "title": "Datenbank"
+        },
         "home": {
           "title": "Startseite"
         }
@@ -37,6 +40,11 @@
           "license": "Lizenz"
         },
         "title": "Über {name}"
+      },
+      "database": {
+        "empty": "Diese Tabelle hat keine Zeilen.",
+        "table": "Tabelle",
+        "title": "Datenbank"
       },
       "home": {
         "create_server": {

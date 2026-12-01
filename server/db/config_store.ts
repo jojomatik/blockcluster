@@ -305,6 +305,93 @@ export async function closeConfigStore(): Promise<void> {
   initializedPath = undefined;
 }
 
+export interface DbTablePage {
+  columns: string[];
+  rows: Record<string, unknown>[];
+  total: number;
+}
+
+export interface DbTablePageOptions {
+  page: number;
+  itemsPerPage: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+}
+
+function requireClient(): PGlite {
+  if (!client) throw new Error("Configuration database is not initialized");
+  return client;
+}
+
+function quoteIdentifier(identifier: string): string {
+  return `"${identifier.replaceAll('"', '""')}"`;
+}
+
+function toJsonValue(value: unknown): unknown {
+  return typeof value === "bigint" ? value.toString() : value;
+}
+
+/**
+ * Lists the tables of the `public` schema.
+ */
+export async function listDbTables(): Promise<string[]> {
+  const result = await requireClient().query<{ table_name: string }>(
+    `SELECT table_name FROM information_schema.tables
+     WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+     ORDER BY table_name`,
+  );
+  return result.rows.map((row) => row.table_name);
+}
+
+/**
+ * Reads one page of a table. Returns `undefined` if the table does not exist.
+ * The table and sort column are only used if they exist in the database.
+ *
+ * @param table the name of the table.
+ * @param options pagination and sorting options.
+ */
+export async function getDbTablePage(
+  table: string,
+  options: DbTablePageOptions,
+): Promise<DbTablePage | undefined> {
+  const db = requireClient();
+  if (!(await listDbTables()).includes(table)) return undefined;
+
+  const columnResult = await db.query<{ column_name: string }>(
+    `SELECT column_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = $1
+     ORDER BY ordinal_position`,
+    [table],
+  );
+  const columns = columnResult.rows.map((row) => row.column_name);
+
+  const quotedTable = quoteIdentifier(table);
+  const sortDirection = options.sortOrder === "desc" ? "DESC" : "ASC";
+  const orderBy =
+    options.sortBy && columns.includes(options.sortBy)
+      ? `${quoteIdentifier(options.sortBy)} ${sortDirection}`
+      : "ctid";
+  const offset = (options.page - 1) * options.itemsPerPage;
+
+  const rowResult = await db.query<Record<string, unknown>>(
+    `SELECT * FROM ${quotedTable} ORDER BY ${orderBy} LIMIT $1 OFFSET $2`,
+    [options.itemsPerPage, offset],
+  );
+  const countResult = await db.query<{ total: string | number | bigint }>(
+    `SELECT count(*) AS total FROM ${quotedTable}`,
+  );
+
+  return {
+    columns,
+    rows: rowResult.rows.map((row) =>
+      Object.fromEntries(
+        Object.entries(row).map(([key, value]) => [key, toJsonValue(value)]),
+      ),
+    ),
+    total: Number(countResult.rows[0]?.total ?? 0),
+  };
+}
+
 export async function getServerConfig(
   serverName: string,
 ): Promise<PersistedServerConfig> {

@@ -11,6 +11,9 @@
         "about": {
           "title": "About"
         },
+        "database": {
+          "title": "Database"
+        },
         "home": {
           "title": "Home"
         }
@@ -37,6 +40,11 @@
           "license": "License"
         },
         "title": "About {name}"
+      },
+      "database": {
+        "empty": "This table has no rows.",
+        "table": "Table",
+        "title": "Database"
       },
       "home": {
         "create_server": {

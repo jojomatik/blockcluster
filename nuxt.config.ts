@@ -67,7 +67,4 @@ export default defineNuxtConfig({
       dbViewer: process.env.NODE_ENV !== "production",
     },
   },
-  nitro: {
-    experimental: { websocket: true },
-  },
 });

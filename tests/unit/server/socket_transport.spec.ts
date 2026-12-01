@@ -7,11 +7,13 @@ import {
   lazyEventHandler,
   toNodeListener,
 } from "h3";
-import nodeAdapter from "crossws/adapters/node";
 import { createHooks } from "hookable";
-import { io as connect, type Socket } from "socket.io-client";
+import {
+  io as connect,
+  type ManagerOptions,
+  type Socket,
+} from "socket.io-client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { WebSocket } from "ws";
 
 vi.mock("../../../server/backend", async () => {
   const { Server } = await import("socket.io");
@@ -28,17 +30,19 @@ describe("Socket.IO transport", () => {
   const app = createApp();
   const router = createRouter();
   const hooks = createHooks();
+  const middlewareTransports: string[] = [];
   let server: http.Server;
   let url: string;
-  let originalOtherHooks: unknown;
 
   beforeAll(async () => {
-    // A lazy middleware reproduces Nitro's WebSocket route resolution order.
+    app.use(
+      defineEventHandler(async (event) => {
+        await hooks.callHook("request", event);
+      }),
+    );
     app.use(lazyEventHandler(() => defineEventHandler(() => {})));
     app.use(router.handler);
-    originalOtherHooks = await app.websocket.resolve?.({
-      url: "http://localhost/other",
-    } as Request);
+    router.get("/health", () => "ok");
     vi.stubGlobal("defineNitroPlugin", (plugin: unknown) => plugin);
     const { default: plugin } = await import("../../../server/plugins/backend");
     const nitroApp: Partial<Parameters<typeof plugin>[0]> = {
@@ -48,11 +52,21 @@ describe("Socket.IO transport", () => {
     };
     await plugin(nitroApp as Parameters<typeof plugin>[0]);
     server = http.createServer(toNodeListener(app));
-    server.on("upgrade", nodeAdapter(app.websocket).handleUpgrade);
     await new Promise<void>((resolve) =>
       server.listen(0, "127.0.0.1", resolve),
     );
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    expect(await (await fetch(`${url}/health`)).text()).toBe("ok");
+
+    const { io } = await import("../../../server/backend");
+    io.engine.use((request, _response, next) => {
+      middlewareTransports.push(
+        new URL(request.url ?? "/", "http://localhost").searchParams.get(
+          "transport",
+        ) ?? "",
+      );
+      next();
+    });
   });
 
   afterAll(async () => {
@@ -64,7 +78,7 @@ describe("Socket.IO transport", () => {
     vi.unstubAllGlobals();
   });
 
-  function connectSocket(transports?: string[]): Socket {
+  function connectSocket(transports?: ManagerOptions["transports"]): Socket {
     return connect(url, { transports, reconnection: false, timeout: 3000 });
   }
 
@@ -77,6 +91,8 @@ describe("Socket.IO transport", () => {
         socket.io.engine.on("upgradeError", reject);
       });
       expect(await upgraded).toBe("websocket");
+      expect(middlewareTransports).toContain("polling");
+      expect(middlewareTransports).toContain("websocket");
       const received = new Promise<string>((resolve) =>
         socket.once("test-event", resolve),
       );
@@ -103,25 +119,10 @@ describe("Socket.IO transport", () => {
     }
   });
 
-  it("rejects invalid upgrade requests and preserves other route resolution", async () => {
+  it("rejects invalid transports and preserves unrelated HTTP routes", async () => {
     expect(
-      await app.websocket.resolve?.({
-        url: "http://localhost/other",
-      } as Request),
-    ).toEqual(originalOtherHooks);
-    for (const query of [
-      "EIO=4&transport=invalid",
-      "EIO=4&transport=websocket&sid=unknown",
-      "EIO=3&transport=websocket",
-    ]) {
-      const socket = new WebSocket(
-        `${url.replace("http:", "ws:")}/socket.io/?${query}`,
-      );
-      const code = await new Promise<number>((resolve, reject) => {
-        socket.on("close", resolve);
-        socket.on("error", reject);
-      });
-      expect(code).toBe(1008);
-    }
+      await fetch(`${url}/socket.io/?EIO=4&transport=invalid`),
+    ).toHaveProperty("status", 400);
+    expect(await (await fetch(`${url}/health`)).text()).toBe("ok");
   });
 });

@@ -283,7 +283,7 @@ export async function stopBackend(): Promise<void> {
   watchedFiles.forEach((file) => fs.unwatchFile(file));
   watchedFiles.length = 0;
   clearInterval(usageInterval);
-  await io.close();
+  if (io.engine) await io.close();
   await closeConfigStore();
   console.log("Websocket stopped.");
 }

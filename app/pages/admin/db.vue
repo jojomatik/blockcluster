@@ -82,23 +82,44 @@ const table = ref<string | undefined>(tables.value?.[0]);
 const page = ref(1);
 const itemsPerPage = ref(25);
 const sortBy = ref<{ key: string; order?: "asc" | "desc" }[]>([]);
-const rows = ref<Record<string, unknown>[]>([]);
-const columns = ref<string[]>([]);
-const total = ref(0);
-const loading = ref(false);
-const pageError = ref<Error | undefined>();
+const {
+  data: result,
+  status,
+  error: pageError,
+} = await useAsyncData(
+  "db-table-page",
+  async () => {
+    if (!table.value) return undefined;
+    const sort = sortBy.value[0];
+    return await requestFetch<TablePage>(
+      `/api/admin/db/${encodeURIComponent(table.value)}`,
+      {
+        query: {
+          page: page.value,
+          itemsPerPage: itemsPerPage.value,
+          sortBy: sort?.key,
+          sortOrder: sort?.order,
+        },
+      },
+    );
+  },
+  { watch: [table, page, itemsPerPage, sortBy], deep: true },
+);
 
+const rows = computed(() => result.value?.rows ?? []);
+const total = computed(() => result.value?.total ?? 0);
+const loading = computed(() => status.value === "pending");
 const loadError = computed(() => tablesError.value ?? pageError.value);
 const headers = computed(() =>
-  columns.value.map((column) => ({ title: column, key: column })),
+  (result.value?.columns ?? []).map((column) => ({
+    title: column,
+    key: column,
+  })),
 );
 
 function resetView() {
   page.value = 1;
   sortBy.value = [];
-  columns.value = [];
-  rows.value = [];
-  total.value = 0;
 }
 
 function formatValue(value: unknown): string {
@@ -112,36 +133,4 @@ function formatValue(value: unknown): string {
     return String(value);
   return JSON.stringify(value) ?? "";
 }
-
-async function load() {
-  if (!table.value) return;
-  loading.value = true;
-  pageError.value = undefined;
-  const sort = sortBy.value[0];
-  try {
-    const result = await requestFetch<TablePage>(
-      `/api/admin/db/${encodeURIComponent(table.value)}`,
-      {
-        query: {
-          page: page.value,
-          itemsPerPage: itemsPerPage.value,
-          sortBy: sort?.key,
-          sortOrder: sort?.order,
-        },
-      },
-    );
-    columns.value = result.columns;
-    rows.value = result.rows;
-    total.value = result.total;
-  } catch (error) {
-    pageError.value = error as Error;
-  } finally {
-    loading.value = false;
-  }
-}
-
-watch([table, page, itemsPerPage, sortBy], load, {
-  deep: true,
-  immediate: true,
-});
 </script>

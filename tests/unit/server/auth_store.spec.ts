@@ -33,7 +33,12 @@ import {
   getServerConfig,
 } from "#server/db/config_store.ts";
 import { runMigrations } from "#server/db/migrations.ts";
-import { serverRoles, sessions, users } from "#server/db/schema.ts";
+import {
+  serverConfigs,
+  serverRoles,
+  sessions,
+  users,
+} from "#server/db/schema.ts";
 
 const admin: DbContext = { userId: "admin", role: "admin" };
 const alice: DbContext = { userId: "alice", role: "user" };
@@ -178,6 +183,24 @@ describe("row level security", () => {
     expect(await getServerRoles(admin, "bob")).toEqual({ b: "manager" });
     expect(await listUsers(admin)).toHaveLength(3);
     expect(await listUsers(alice)).toHaveLength(1);
+  });
+
+  it("exposes auth.uid() and limits server configs to linked servers", async () => {
+    await setServerRoles(admin, "alice", { a: "viewer" });
+    await requireDatabase()
+      .insert(serverConfigs)
+      .values([{ serverName: "a" }, { serverName: "b" }]);
+    const names = (ctx: typeof alice) =>
+      withContext(ctx, async (tx) =>
+        (await tx.select().from(serverConfigs)).map((row) => row.serverName),
+      );
+    expect(await names(alice)).toEqual(["a"]);
+    expect(await names(bob)).toEqual([]);
+    expect((await names(admin)).sort()).toEqual(["a", "b"]);
+    const uid = await withContext(alice, async (tx) =>
+      tx.execute(sql`select auth.uid() as uid`),
+    );
+    expect(uid.rows[0]).toEqual({ uid: "alice" });
   });
 
   it("denies non-admins from modifying users and server roles", async () => {

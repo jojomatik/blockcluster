@@ -44,7 +44,7 @@ export async function withContext<T>(
 ): Promise<T> {
   return requireDatabase().transaction(async (transaction) => {
     await transaction.execute(
-      sql`select set_config('blockcluster.user_id', ${context.userId}, true), set_config('blockcluster.role', ${context.role}, true)`,
+      sql`select set_config('request.jwt.claim.sub', ${context.userId}, true)`,
     );
     await transaction.execute(sql`set local role blockcluster_app`);
     return callback(transaction);

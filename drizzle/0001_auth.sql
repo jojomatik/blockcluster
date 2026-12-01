@@ -38,7 +38,23 @@ BEGIN
 END
 $$;
 --> statement-breakpoint
+CREATE SCHEMA IF NOT EXISTS "auth";
+--> statement-breakpoint
+CREATE OR REPLACE FUNCTION "auth"."uid"() RETURNS text
+  LANGUAGE sql STABLE
+  AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '') $$;
+--> statement-breakpoint
+CREATE OR REPLACE FUNCTION "auth"."is_admin"() RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+  AS $$ SELECT EXISTS (SELECT 1 FROM "users" WHERE "id" = "auth"."uid"() AND "role" = 'admin') $$;
+--> statement-breakpoint
+GRANT USAGE ON SCHEMA "auth" TO "blockcluster_app";
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION "auth"."uid"(), "auth"."is_admin"() TO "blockcluster_app";
+--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE, DELETE ON "users", "sessions", "server_roles" TO "blockcluster_app";
+--> statement-breakpoint
+GRANT SELECT ON "server_configs" TO "blockcluster_app";
 --> statement-breakpoint
 ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
@@ -46,20 +62,29 @@ ALTER TABLE "sessions" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE "server_roles" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY "users_admin_all" ON "users" FOR ALL TO "blockcluster_app"
-  USING (current_setting('blockcluster.role', true) = 'admin')
-  WITH CHECK (current_setting('blockcluster.role', true) = 'admin');
+ALTER TABLE "server_configs" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY "users_self_select" ON "users" FOR SELECT TO "blockcluster_app"
-  USING ("id" = current_setting('blockcluster.user_id', true));
+CREATE POLICY "users_select" ON "users" FOR SELECT TO "blockcluster_app"
+  USING ("id" = "auth"."uid"() OR "auth"."is_admin"());
+--> statement-breakpoint
+CREATE POLICY "users_admin_write" ON "users" FOR ALL TO "blockcluster_app"
+  USING ("auth"."is_admin"())
+  WITH CHECK ("auth"."is_admin"());
 --> statement-breakpoint
 CREATE POLICY "sessions_owner_or_admin" ON "sessions" FOR ALL TO "blockcluster_app"
-  USING ("user_id" = current_setting('blockcluster.user_id', true) OR current_setting('blockcluster.role', true) = 'admin')
-  WITH CHECK ("user_id" = current_setting('blockcluster.user_id', true) OR current_setting('blockcluster.role', true) = 'admin');
+  USING ("user_id" = "auth"."uid"() OR "auth"."is_admin"())
+  WITH CHECK ("user_id" = "auth"."uid"() OR "auth"."is_admin"());
 --> statement-breakpoint
-CREATE POLICY "server_roles_admin_all" ON "server_roles" FOR ALL TO "blockcluster_app"
-  USING (current_setting('blockcluster.role', true) = 'admin')
-  WITH CHECK (current_setting('blockcluster.role', true) = 'admin');
+CREATE POLICY "server_roles_select" ON "server_roles" FOR SELECT TO "blockcluster_app"
+  USING ("user_id" = "auth"."uid"() OR "auth"."is_admin"());
 --> statement-breakpoint
-CREATE POLICY "server_roles_self_select" ON "server_roles" FOR SELECT TO "blockcluster_app"
-  USING ("user_id" = current_setting('blockcluster.user_id', true));
+CREATE POLICY "server_roles_admin_write" ON "server_roles" FOR ALL TO "blockcluster_app"
+  USING ("auth"."is_admin"())
+  WITH CHECK ("auth"."is_admin"());
+--> statement-breakpoint
+CREATE POLICY "server_configs_select" ON "server_configs" FOR SELECT TO "blockcluster_app"
+  USING ("auth"."is_admin"() OR EXISTS (
+    SELECT 1 FROM "server_roles"
+    WHERE "server_roles"."server_name" = "server_configs"."server_name"
+      AND "server_roles"."user_id" = "auth"."uid"()
+  ));

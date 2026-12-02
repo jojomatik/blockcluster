@@ -3,7 +3,7 @@ import { z } from "zod";
 import { servers } from "../backend";
 import type { ServerRole } from "#shared/components/auth";
 import type Server from "../components/server";
-import { requireServerRole, requireUser } from "./auth";
+import { requireServerRole } from "./auth";
 
 const serverNameParamsSchema = z.object({ name: z.string().min(1) });
 

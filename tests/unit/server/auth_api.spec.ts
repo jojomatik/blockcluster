@@ -403,16 +403,22 @@ describe("authentication flow", () => {
         .body as unknown as string[];
     expect(await tables(adminCookie)).toContain("legacy_config_cleanup");
     expect(await tables(userCookie)).not.toContain("legacy_config_cleanup");
-    expect(await tables(userCookie)).not.toContain("legacy_config_import_state");
+    expect(await tables(userCookie)).not.toContain(
+      "legacy_config_import_state",
+    );
     expect(
-      (await request("GET", "/api/db/legacy_config_cleanup", {
-        cookie: userCookie,
-      })).status,
+      (
+        await request("GET", "/api/db/legacy_config_cleanup", {
+          cookie: userCookie,
+        })
+      ).status,
     ).toBe(403);
     expect(
-      (await request("GET", "/api/db/legacy_config_cleanup", {
-        cookie: adminCookie,
-      })).status,
+      (
+        await request("GET", "/api/db/legacy_config_cleanup", {
+          cookie: adminCookie,
+        })
+      ).status,
     ).toBe(200);
     expect(
       (

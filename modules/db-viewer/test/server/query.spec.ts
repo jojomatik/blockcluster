@@ -124,11 +124,13 @@ describe("listTables", () => {
       }),
     ).toEqual(["column_access", "rls_empty"]);
     expect(
-      (await getTablePage(db, "rls_empty", {
-        ...options,
-        page: 1,
-        itemsPerPage: 10,
-      }))?.rows,
+      (
+        await getTablePage(db, "rls_empty", {
+          ...options,
+          page: 1,
+          itemsPerPage: 10,
+        })
+      )?.rows,
     ).toEqual([]);
     expect(
       await getTablePage(db, "column_access", {

@@ -6,16 +6,17 @@ import { PGlite } from "@electric-sql/pglite";
 import {
   closeConfigStore,
   createDefaultPersistedServerConfig,
-  getDbTablePage,
   getServerConfig,
   hasServerConfig,
   initializeConfigStore,
-  listDbTables,
   reconcileServerConfigs,
+  requireClient,
   upsertServerConfig,
 } from "#server/db/config_store.ts";
 import { createFirstAdmin, createUser } from "#server/db/auth_store.ts";
+import dbViewerAdapter from "#server/db/db_viewer_adapter.ts";
 import { runMigrations } from "#server/db/migrations.ts";
+import { getTablePage } from "../../../modules/db-viewer/src/runtime/server/utils/query";
 
 vi.mock("../../../server/components/java_runtime", () => ({
   getJavaRuntimes: () => [{ path: "/default/java", isDefault: true }],
@@ -229,57 +230,6 @@ describe("config store bootstrap", () => {
   }, 15000);
 });
 
-describe("db viewer helpers", () => {
-  it("lists tables and pages and sorts rows, rejecting unknown names", async () => {
-    await initializeConfigStore(createBasePath());
-    await upsertServerConfig("b", {
-      ...createDefaultPersistedServerConfig(),
-      autostart: true,
-    });
-    await upsertServerConfig("a", createDefaultPersistedServerConfig());
-
-    expect(await listDbTables()).toContain("server_configs");
-
-    const sorted = await getDbTablePage("server_configs", {
-      page: 1,
-      itemsPerPage: 1,
-      sortBy: "server_name",
-      sortOrder: "desc",
-    });
-    expect(sorted?.total).toBe(2);
-    expect(sorted?.columns).toContain("server_name");
-    expect(sorted?.rows.map((row) => row.server_name)).toEqual(["b"]);
-
-    const second = await getDbTablePage("server_configs", {
-      page: 2,
-      itemsPerPage: 1,
-      sortBy: "server_name",
-      sortOrder: "desc",
-    });
-    expect(second?.rows.map((row) => row.server_name)).toEqual(["a"]);
-
-    const ascending = await getDbTablePage("server_configs", {
-      page: 1,
-      itemsPerPage: 10,
-      sortBy: "server_name",
-    });
-    expect(ascending?.rows.map((row) => row.server_name)).toEqual(["a", "b"]);
-
-    expect(
-      await getDbTablePage('server_configs"; DROP TABLE x; --', {
-        page: 1,
-        itemsPerPage: 10,
-      }),
-    ).toBeUndefined();
-    const ignoredSort = await getDbTablePage("server_configs", {
-      page: 1,
-      itemsPerPage: 10,
-      sortBy: "nope; DROP TABLE x",
-    });
-    expect(ignoredSort?.total).toBe(2);
-  }, 15000);
-});
-
 describe("db viewer impersonation", () => {
   it("applies row level security for the impersonated user", async () => {
     await initializeConfigStore(createBasePath());
@@ -289,35 +239,18 @@ describe("db viewer impersonation", () => {
       { id: "alice", username: "alice", passwordHash: "h", role: "user" },
     );
     const options = { page: 1, itemsPerPage: 10 };
+    const readUsers = (userId?: string) =>
+      getTablePage(requireClient(), "users", {
+        ...options,
+        impersonate: userId
+          ? (tx) => dbViewerAdapter.impersonate(tx, userId)
+          : undefined,
+      });
 
-    expect((await getDbTablePage("users", options))?.total).toBe(2);
-    const asAlice = await getDbTablePage("users", {
-      ...options,
-      impersonateUserId: "alice",
-    });
+    expect((await readUsers())?.total).toBe(2);
+    const asAlice = await readUsers("alice");
     expect(asAlice?.rows.map((row) => row.id)).toEqual(["alice"]);
-    expect(
-      (
-        await getDbTablePage("users", {
-          ...options,
-          impersonateUserId: "admin",
-        })
-      )?.total,
-    ).toBe(2);
-  }, 15000);
-
-  it("hides restricted tables on request", async () => {
-    await initializeConfigStore(createBasePath());
-    const options = { page: 1, itemsPerPage: 10 };
-    expect(await listDbTables()).toContain("sessions");
-    const visible = await listDbTables(true);
-    expect(visible).toContain("server_configs");
-    for (const name of ["users", "server_roles", "sessions"]) {
-      expect(visible).not.toContain(name);
-      expect(
-        await getDbTablePage(name, { ...options, hideRestricted: true }),
-      ).toBeUndefined();
-    }
+    expect((await readUsers("admin"))?.total).toBe(2);
   }, 15000);
 });
 

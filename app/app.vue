@@ -40,9 +40,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           {{ t("gui.appbar.navigation.users.title") }}
         </v-tab>
         <v-tab to="/about">{{ t("gui.appbar.navigation.about.title") }}</v-tab>
-        <v-tab v-if="config.public.dbViewer" to="/db">{{
-          t("gui.appbar.navigation.database.title")
-        }}</v-tab>
+        <v-tab
+          v-if="config.public.dbViewer"
+          :to="config.public.dbViewerOptions.route"
+        >
+          {{ t("gui.appbar.navigation.database.title") }}
+        </v-tab>
       </v-tabs>
 
       <div class="d-flex align-center ml-auto">

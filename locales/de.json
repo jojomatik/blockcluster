@@ -11,17 +11,7 @@
         "about": {
           "title": "Über"
         },
-        "database": {
-          "title": "Datenbank"
-        },
-        "home": {
-          "title": "Startseite"
-        },
-        "users": {
-          "title": "Benutzer"
-        }
-      },
-      "logout": "Abmelden"
+        "logout": "Abmelden"
     },
     "footer": {
       "notice": {

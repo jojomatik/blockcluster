@@ -1,0 +1,9 @@
+{
+  "db_viewer": {
+    "empty": "This table has no rows.",
+    "impersonate": "Impersonate user",
+    "impersonate_hint": "Show rows as this user would see them (row level security applies).",
+    "table": "Table",
+    "title": "Database"
+  }
+}

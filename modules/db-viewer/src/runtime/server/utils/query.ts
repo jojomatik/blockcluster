@@ -1,0 +1,101 @@
+import type { DbClient, DbQueryable, DbTablePage } from "../types";
+
+export interface DbListOptions {
+  /** The database schema to read from. Defaults to `public`. */
+  schema?: string;
+  /** Tables that are treated as non-existent if `hideRestricted` is set. */
+  restrictedTables?: string[];
+  hideRestricted?: boolean;
+}
+
+export interface DbTablePageOptions extends DbListOptions {
+  page: number;
+  itemsPerPage: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  /** Runs at the start of the read transaction, e.g. to switch to an unprivileged role. */
+  impersonate?: (tx: DbQueryable) => Promise<void>;
+}
+
+function quoteIdentifier(identifier: string): string {
+  return `"${identifier.replaceAll('"', '""')}"`;
+}
+
+function toJsonValue(value: unknown): unknown {
+  return typeof value === "bigint" ? value.toString() : value;
+}
+
+/**
+ * Lists the base tables of a schema.
+ */
+export async function listTables(
+  client: DbClient,
+  options: DbListOptions = {},
+): Promise<string[]> {
+  const { schema = "public", restrictedTables = [], hideRestricted } = options;
+  const result = await client.query<{ table_name: string }>(
+    `SELECT table_name FROM information_schema.tables
+     WHERE table_schema = $1 AND table_type = 'BASE TABLE'
+     ORDER BY table_name`,
+    [schema],
+  );
+  return result.rows
+    .map((row) => row.table_name)
+    .filter((name) => !hideRestricted || !restrictedTables.includes(name));
+}
+
+/**
+ * Reads one page of a table. Returns `undefined` if the table does not exist.
+ * The table and sort column are only used if they exist in the database.
+ *
+ * @param client the database client.
+ * @param table the name of the table.
+ * @param options pagination, sorting and access options.
+ */
+export async function getTablePage(
+  client: DbClient,
+  table: string,
+  options: DbTablePageOptions,
+): Promise<DbTablePage | undefined> {
+  const schema = options.schema ?? "public";
+  if (!(await listTables(client, options)).includes(table)) return undefined;
+
+  const columnResult = await client.query<{ column_name: string }>(
+    `SELECT column_name FROM information_schema.columns
+     WHERE table_schema = $1 AND table_name = $2
+     ORDER BY ordinal_position`,
+    [schema, table],
+  );
+  const columns = columnResult.rows.map((row) => row.column_name);
+
+  const quotedTable = `${quoteIdentifier(schema)}.${quoteIdentifier(table)}`;
+  const sortDirection = options.sortOrder === "desc" ? "DESC" : "ASC";
+  const orderBy =
+    options.sortBy && columns.includes(options.sortBy)
+      ? `${quoteIdentifier(options.sortBy)} ${sortDirection}`
+      : "ctid";
+  const offset = (options.page - 1) * options.itemsPerPage;
+
+  const { rowResult, countResult } = await client.transaction(async (tx) => {
+    await options.impersonate?.(tx);
+    return {
+      rowResult: await tx.query<Record<string, unknown>>(
+        `SELECT * FROM ${quotedTable} ORDER BY ${orderBy} LIMIT $1 OFFSET $2`,
+        [options.itemsPerPage, offset],
+      ),
+      countResult: await tx.query<{ total: string | number | bigint }>(
+        `SELECT count(*) AS total FROM ${quotedTable}`,
+      ),
+    };
+  });
+
+  return {
+    columns,
+    rows: rowResult.rows.map((row) =>
+      Object.fromEntries(
+        Object.entries(row).map(([key, value]) => [key, toJsonValue(value)]),
+      ),
+    ),
+    total: Number(countResult.rows[0]?.total ?? 0),
+  };
+}

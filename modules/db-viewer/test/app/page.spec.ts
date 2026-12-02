@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { mockNuxtImport } from "@nuxt/test-utils/runtime";
 import { defineComponent, h, Suspense } from "vue";
-import DbView from "@/pages/db.vue";
+import DbView from "../../src/runtime/pages/db-viewer.vue";
 
 const { fetchData } = vi.hoisted(() => ({ fetchData: vi.fn() }));
 mockNuxtImport("useRequestFetch", () => () => fetchData);
@@ -25,7 +25,9 @@ describe("DbView", () => {
       Promise.resolve(
         url === "/api/db/tables"
           ? ["example"]
-          : { columns: Object.keys(row), rows: [row], total: 1 },
+          : url === "/api/db/impersonation"
+            ? { enabled: false, users: [] }
+            : { columns: Object.keys(row), rows: [row], total: 1 },
       ),
     );
     const wrapper = mount(

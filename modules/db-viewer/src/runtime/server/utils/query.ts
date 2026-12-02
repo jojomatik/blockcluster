@@ -192,8 +192,9 @@ export async function getTablePage(
         // Reading ctid requires table-level SELECT, not just individual column grants.
         if (rows[0].allowed) orderBy = "ctid";
       }
+      const orderClause = orderBy ? ` ORDER BY ${orderBy}` : "";
       const rowResult = await tx.query<Record<string, unknown>>(
-        `SELECT * FROM ${quotedTable}${orderBy ? ` ORDER BY ${orderBy}` : ""} LIMIT $1 OFFSET $2`,
+        `SELECT * FROM ${quotedTable}${orderClause} LIMIT $1 OFFSET $2`,
         [options.itemsPerPage, offset],
       );
       const countResult = await tx.query<{ total: string | number | bigint }>(

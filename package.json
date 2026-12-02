@@ -23,7 +23,7 @@
     "chromatic": "chromatic"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.5.14",
+    "@electric-sql/pglite": "0.6.1",
     "@jojomatik/nuxt-bundle": "2.0.3",
     "apexcharts": "8.9.1",
     "dayjs": "1.11.23",

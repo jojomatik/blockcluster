@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import {
-  getTablePage,
-  listTables,
-} from "../../src/runtime/server/utils/query";
+import { getTablePage, listTables } from "../../src/runtime/server/utils/query";
 
 let db: PGlite;
 

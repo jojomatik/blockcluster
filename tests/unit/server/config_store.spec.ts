@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
   closeConfigStore,
-  createDefaultPersistedServerConfig,
   getServerConfig,
   hasServerConfig,
   initializeConfigStore,

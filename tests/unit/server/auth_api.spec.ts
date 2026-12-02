@@ -374,8 +374,8 @@ describe("authentication flow", () => {
 
   it("hides restricted tables from non-admins", async () => {
     const tables = async (cookie: string) =>
-      (await request("GET", "/api/db/tables", { cookie })).body as unknown as
-        string[];
+      (await request("GET", "/api/db/tables", { cookie }))
+        .body as unknown as string[];
     expect(await tables(adminCookie)).toContain("users");
     expect(await tables(userCookie)).not.toContain("users");
     expect(await tables(userCookie)).toContain("server_configs");

@@ -6,6 +6,7 @@ import {
   jsonb,
   pgPolicy,
   pgRole,
+  pgSchema,
   pgTable,
   primaryKey,
   text,
@@ -19,6 +20,8 @@ import { sql } from "drizzle-orm";
  * Created by the migration.
  */
 export const appRole = pgRole("blockcluster_app").existing();
+
+export const authSchema = pgSchema("auth");
 
 const uid = sql`auth.uid()`;
 const isAdmin = sql`auth.is_admin()`;
@@ -65,7 +68,7 @@ export const legacyConfigCleanup = pgTable("legacy_config_cleanup", {
   filePath: text("file_path").primaryKey(),
 });
 
-export const users = pgTable(
+export const users = authSchema.table(
   "users",
   {
     id: text("id").primaryKey(),
@@ -95,7 +98,7 @@ export const users = pgTable(
   ],
 );
 
-export const sessions = pgTable(
+export const sessions = authSchema.table(
   "sessions",
   {
     tokenHash: text("token_hash").primaryKey(),

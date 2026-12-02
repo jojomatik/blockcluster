@@ -4,9 +4,9 @@ import { getAdapter, getViewerConfig, requireViewer } from "../utils/viewer";
 
 export default defineEventHandler(async (event) => {
   const user = await requireViewer(event);
-  const { schema, restrictedTables } = getViewerConfig(event);
+  const { schemas, restrictedTables } = getViewerConfig(event);
   return listTables(getAdapter().getClient(), {
-    schema,
+    schemas,
     restrictedTables,
     hideRestricted: !user.isAdmin,
   });

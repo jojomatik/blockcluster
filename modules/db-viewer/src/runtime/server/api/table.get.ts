@@ -12,7 +12,7 @@ const paramsSchema = z.object({ table: z.string().min(1) });
 
 export default defineEventHandler(async (event) => {
   const user = await requireViewer(event);
-  const { schema, restrictedTables, maxItemsPerPage, defaultItemsPerPage } =
+  const { schemas, restrictedTables, maxItemsPerPage, defaultItemsPerPage } =
     getViewerConfig(event);
   const adapter = getAdapter();
   const { table } = await getValidatedRouterParams(event, paramsSchema.parse, {
@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
   const impersonateAs = adapter.impersonate?.bind(adapter);
   const page = await getTablePage(adapter.getClient(), table, {
     ...options,
-    schema,
+    schemas,
     restrictedTables,
     hideRestricted: !user.isAdmin,
     impersonate:

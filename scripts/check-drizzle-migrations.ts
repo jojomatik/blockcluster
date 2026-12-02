@@ -71,8 +71,17 @@ async function applySqlMigrations(
   if (prelude) await client.exec(prelude);
   await sqlFiles.reduce<Promise<void>>((previous, migrationFile) => {
     return previous.then(async () => {
+      const sql = fs.readFileSync(
+        path.resolve(sqlDirectory, migrationFile),
+        "utf8",
+      );
       await client.exec(
-        fs.readFileSync(path.resolve(sqlDirectory, migrationFile), "utf8"),
+        prelude
+          ? sql.replace(
+              'CREATE SCHEMA "auth";',
+              'CREATE SCHEMA IF NOT EXISTS "auth";',
+            )
+          : sql,
       );
     });
   }, Promise.resolve());
@@ -81,6 +90,7 @@ async function applySqlMigrations(
 
 async function readSchemaColumns(client: PGlite): Promise<ColumnSchema[]> {
   const result = await client.query<{
+    table_schema: string;
     table_name: string;
     column_name: string;
     data_type: string;
@@ -89,6 +99,7 @@ async function readSchemaColumns(client: PGlite): Promise<ColumnSchema[]> {
     column_default: string | null;
   }>(
     `SELECT
+      table_schema,
       table_name,
       column_name,
       data_type,
@@ -96,13 +107,13 @@ async function readSchemaColumns(client: PGlite): Promise<ColumnSchema[]> {
       is_nullable,
       column_default
     FROM information_schema.columns
-    WHERE table_schema = 'public'
-    ORDER BY table_name, ordinal_position`,
+    WHERE table_schema IN ('public', 'auth')
+    ORDER BY table_schema, table_name, ordinal_position`,
   );
 
   return result.rows
     .map((row) => ({
-      tableName: row.table_name,
+      tableName: `${row.table_schema}.${row.table_name}`,
       columnName: row.column_name,
       dataType: row.data_type,
       udtName: row.udt_name,

@@ -90,11 +90,11 @@ const { data: tables, error: tablesError } = await useAsyncData(
   () => requestFetch<string[]>("/api/admin/db/tables"),
 );
 
-const { data: users } = await useAsyncData("db-users", () =>
+const { data: users } = useAsyncData("db-users", () =>
   requestFetch<{ id: string; username: string; role: string }[]>("/api/users"),
 );
 const userItems = computed(() =>
-  (users.value ?? []).map((user) => ({
+  (Array.isArray(users.value) ? users.value : []).map((user) => ({
     title: `${user.username} (${user.role})`,
     value: user.id,
   })),

@@ -18,7 +18,15 @@ const mocks = vi.hoisted(() => ({
   updateSocketAccess: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("nitropack/runtime", () => ({
-  useRuntimeConfig: () => ({ public: { dbViewer: true } }),
+  useRuntimeConfig: () => ({
+    public: { dbViewer: true },
+    dbViewer: {
+      schema: "public",
+      restrictedTables: ["users", "server_roles", "sessions"],
+      maxItemsPerPage: 100,
+      defaultItemsPerPage: 25,
+    },
+  }),
 }));
 vi.mock("../../../server/backend", () => ({
   servers: mocks.servers,
@@ -78,6 +86,8 @@ beforeAll(async () => {
     userDelete,
     serverRolesPut,
     api,
+    dbTables,
+    dbTable,
   ] = await Promise.all([
     import("../../../server/middleware/auth"),
     import("../../../server/api/auth/status.get"),
@@ -91,6 +101,8 @@ beforeAll(async () => {
     import("../../../server/api/users/[id].delete"),
     import("../../../server/api/users/[id]/server-roles.put"),
     import("../../../server/utils/api"),
+    import("../../../modules/db-viewer/src/runtime/server/api/tables.get"),
+    import("../../../modules/db-viewer/src/runtime/server/api/table.get"),
   ]);
   const app = createApp();
   app.use(middleware.default);
@@ -117,13 +129,8 @@ beforeAll(async () => {
         return { name: server.name };
       }),
     );
-  router.get(
-    "/api/db/tables",
-    defineEventHandler(async (event) => {
-      await api.requireDbViewer(event);
-      return [];
-    }),
-  );
+  router.get("/api/db/tables", dbTables.default);
+  router.get("/api/db/:table", dbTable.default);
   router.get(
     "/api/other",
     defineEventHandler(() => ({ secret: true })),
@@ -363,6 +370,21 @@ describe("authentication flow", () => {
     expect((await request("GET", url, { cookie: adminCookie })).status).toBe(
       200,
     );
+  });
+
+  it("hides restricted tables from non-admins", async () => {
+    const tables = async (cookie: string) =>
+      (await request("GET", "/api/db/tables", { cookie }))
+        .body as unknown as string[];
+    expect(await tables(adminCookie)).toContain("users");
+    expect(await tables(userCookie)).not.toContain("users");
+    expect(await tables(userCookie)).toContain("server_configs");
+    expect(
+      (await request("GET", "/api/db/users", { cookie: userCookie })).status,
+    ).toBe(404);
+    expect(
+      (await request("GET", "/api/db/users", { cookie: adminCookie })).status,
+    ).toBe(200);
   });
 
   it("resets passwords, invalidating the old sessions", async () => {

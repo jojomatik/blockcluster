@@ -10,6 +10,7 @@ COPY package.json yarn.lock ./
 # The postinstall script prepares nuxt, which requires its config and the following directories.
 COPY nuxt.config.ts vuetify-options.ts tsconfig.json ./
 COPY locales ./locales/
+COPY modules ./modules/
 RUN yarn install --frozen-lockfile
 # Copy app source.
 COPY app ./app/
@@ -63,6 +64,7 @@ COPY package.json yarn.lock ./
 COPY nuxt.config.ts vuetify-options.ts tsconfig.json ./
 COPY locales ./locales/
 COPY drizzle ./drizzle/
+COPY modules ./modules/
 RUN apk add --no-cache npm && npm install -g --ignore-scripts yarn@1.22.22
 RUN yarn install --frozen-lockfile
 

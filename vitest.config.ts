@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "lcov"],
-      include: ["app/**", "server/**", "shared/**"],
+      include: ["app/**", "modules/**", "server/**", "shared/**"],
       exclude: ["**/*.stories.ts"],
     },
     projects: [
@@ -16,12 +16,18 @@ export default defineConfig({
           alias: {
             "#shared": fileURLToPath(new URL("./shared", import.meta.url)),
             "#server": fileURLToPath(new URL("./server", import.meta.url)),
+            "#db-viewer-adapter": fileURLToPath(
+              new URL("./server/db/db_viewer_adapter.ts", import.meta.url),
+            ),
           },
         },
         test: {
           name: "node",
           environment: "node",
-          include: ["tests/unit/{shared,server}/**/*.spec.ts"],
+          include: [
+            "tests/unit/{shared,server}/**/*.spec.ts",
+            "modules/*/test/server/**/*.spec.ts",
+          ],
         },
       },
       await defineVitestProject({
@@ -30,7 +36,10 @@ export default defineConfig({
           environment: "nuxt",
           globals: true,
           setupFiles: ["./tests/unit/setup.ts"],
-          include: ["tests/unit/{components,lib,pages}/**/*.spec.ts"],
+          include: [
+            "tests/unit/{components,lib,pages}/**/*.spec.ts",
+            "modules/*/test/app/**/*.spec.ts",
+          ],
           environmentOptions: {
             nuxt: {
               overrides: {

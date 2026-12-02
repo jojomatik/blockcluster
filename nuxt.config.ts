@@ -57,14 +57,18 @@ export default defineNuxtConfig({
       "ISC",
     ],
   },
+  modules: ["./modules/db-viewer/src/module"],
+  // Enabled in development; set NUXT_PUBLIC_DB_VIEWER=true to enable in production.
+  dbViewer: {
+    adapter: "~~/server/db/db_viewer_adapter",
+    restrictedTables: ["users", "server_roles", "sessions"],
+  },
   runtimeConfig: {
     public: {
       gitRef: process.env.GIT_REF ?? "",
       gitSha:
         process.env.GIT_SHA ??
         (process.env.NODE_ENV !== "production" ? "development" : ""),
-      // Enabled in development; set NUXT_PUBLIC_DB_VIEWER=true to enable in production.
-      dbViewer: process.env.NODE_ENV !== "production",
     },
   },
 });

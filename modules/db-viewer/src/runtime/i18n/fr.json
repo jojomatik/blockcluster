@@ -1,0 +1,9 @@
+{
+  "db_viewer": {
+    "empty": "Cette table ne contient aucune ligne.",
+    "impersonate": "Usurper un utilisateur",
+    "impersonate_hint": "Affiche les lignes telles que cet utilisateur les verrait (la sécurité au niveau des lignes s'applique).",
+    "table": "Table",
+    "title": "Base de données"
+  }
+}

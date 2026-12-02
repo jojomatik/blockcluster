@@ -22,14 +22,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       {{ loadError.message }}
     </v-alert>
     <v-card>
-      <v-card-title>{{ t("gui.views.database.title") }}</v-card-title>
+      <v-card-title>{{ t("db_viewer.title") }}</v-card-title>
       <v-card-text>
         <v-select
-          v-if="isAdmin"
+          v-if="impersonation?.enabled"
           v-model="impersonate"
           :items="userItems"
-          :label="t('gui.views.database.impersonate')"
-          :hint="t('gui.views.database.impersonate_hint')"
+          item-title="label"
+          item-value="id"
+          :label="t('db_viewer.impersonate')"
+          :hint="t('db_viewer.impersonate_hint')"
           persistent-hint
           clearable
           density="compact"
@@ -40,7 +42,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         <v-select
           v-model="table"
           :items="tables ?? []"
-          :label="t('gui.views.database.table')"
+          :label="t('db_viewer.table')"
           density="compact"
           style="max-width: 400px"
           @update:model-value="resetView"
@@ -52,9 +54,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           :headers="headers"
           :items="rows"
           :items-length="total"
-          :items-per-page-options="[10, 25, 50, 100]"
+          :items-per-page-options="options.pageSizes"
           :loading="loading"
-          :no-data-text="t('gui.views.database.empty')"
+          :no-data-text="t('db_viewer.empty')"
           must-sort
           density="compact"
         >
@@ -84,32 +86,28 @@ interface TablePage {
 const { t } = useI18n();
 const requestFetch = useRequestFetch();
 
-useHead({ title: "Database" });
+const options = useRuntimeConfig().public.dbViewerOptions;
+const apiBase = options.apiBase;
+
+useHead({ title: t("db_viewer.title") });
 
 const { data: tables, error: tablesError } = await useAsyncData(
   "db-tables",
-  () => requestFetch<string[]>("/api/db/tables"),
+  () => requestFetch<string[]>(`${apiBase}/tables`),
 );
 
-const { isAdmin } = useAuth();
-const { data: users } = useAsyncData("db-users", () =>
-  isAdmin.value
-    ? requestFetch<{ id: string; username: string; role: string }[]>(
-        "/api/users",
-      )
-    : Promise.resolve([]),
+const { data: impersonation } = useAsyncData("db-impersonation", () =>
+  requestFetch<{
+    enabled: boolean;
+    users: { id: string; label: string }[];
+  }>(`${apiBase}/impersonation`).catch(() => undefined),
 );
-const userItems = computed(() =>
-  (Array.isArray(users.value) ? users.value : []).map((user) => ({
-    title: `${user.username} (${user.role})`,
-    value: user.id,
-  })),
-);
+const userItems = computed(() => impersonation.value?.users ?? []);
 const impersonate = ref<string | null>(null);
 
 const table = ref<string | undefined>(tables.value?.[0]);
 const page = ref(1);
-const itemsPerPage = ref(25);
+const itemsPerPage = ref(options.defaultItemsPerPage);
 const sortBy = ref<{ key: string; order?: "asc" | "desc" }[]>([]);
 const {
   data: result,
@@ -121,7 +119,7 @@ const {
     if (!table.value) return undefined;
     const sort = sortBy.value[0];
     return await requestFetch<TablePage>(
-      `/api/db/${encodeURIComponent(table.value)}`,
+      `${apiBase}/${encodeURIComponent(table.value)}`,
       {
         query: {
           page: page.value,

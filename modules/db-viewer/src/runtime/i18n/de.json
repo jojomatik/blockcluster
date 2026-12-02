@@ -1,0 +1,9 @@
+{
+  "db_viewer": {
+    "empty": "Diese Tabelle hat keine Zeilen.",
+    "impersonate": "Benutzer imitieren",
+    "impersonate_hint": "Zeigt die Zeilen so, wie dieser Benutzer sie sehen würde (Row-Level-Security greift).",
+    "table": "Tabelle",
+    "title": "Datenbank"
+  }
+}

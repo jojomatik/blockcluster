@@ -8,7 +8,7 @@ beforeEach(async () => {
   db = new PGlite();
   await db.exec(`
     CREATE TABLE items (name text PRIMARY KEY, size bigint);
-    INSERT INTO items VALUES ('b', 2), ('a', 1);
+    INSERT INTO items VALUES ('b', 9007199254740993), ('a', 1);
     CREATE TABLE secrets (id int);
     CREATE SCHEMA other;
     CREATE TABLE other.things (id int);
@@ -44,7 +44,7 @@ describe("getTablePage", () => {
     const first = await getTablePage(db, "items", { ...options, page: 1 });
     expect(first?.total).toBe(2);
     expect(first?.columns).toEqual(["name", "size"]);
-    expect(first?.rows).toEqual([{ name: "b", size: "2" }]);
+    expect(first?.rows).toEqual([{ name: "b", size: "9007199254740993" }]);
     const second = await getTablePage(db, "items", { ...options, page: 2 });
     expect(second?.rows.map((row) => row.name)).toEqual(["a"]);
   });

@@ -34,6 +34,11 @@ See `src/runtime/server/types.ts`: `getClient()` returns the database client, `a
 (`{ id, isAdmin }`), and the optional `impersonate(tx, userId)` and `listImpersonationUsers(event)` enable admins to
 view rows as another user. Table names `tables` and `impersonation` are reserved by the routes.
 
+When impersonation is available, non-admins only see tables for which their effective database role has schema USAGE
+and SELECT privileges, in addition to the configured restrictions. Row-level security still filters the rows; tables
+with no visible rows remain listed. Admins see all configured tables, including while impersonating; a read denied by
+database privileges returns HTTP 403. Without an impersonation hook, the viewer uses the adapter's database identity.
+
 ## Translations
 
 The module registers its `db_viewer.*` messages (en, de, fr) with `@nuxtjs/i18n`. The navigation entry is up to the host.

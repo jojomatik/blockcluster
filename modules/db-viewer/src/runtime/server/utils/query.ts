@@ -12,6 +12,8 @@ export interface DbListOptions {
    */
   restrictedTables?: string[];
   hideRestricted?: boolean;
+  /** Runs before checking the effective database role's table privileges. */
+  impersonate?: (tx: DbQueryable) => Promise<void>;
 }
 
 export interface DbTablePageOptions extends DbListOptions {
@@ -19,8 +21,13 @@ export interface DbTablePageOptions extends DbListOptions {
   itemsPerPage: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
-  /** Runs at the start of the read transaction, e.g. to switch to an unprivileged role. */
-  impersonate?: (tx: DbQueryable) => Promise<void>;
+}
+
+export class DbTablePermissionError extends Error {
+  constructor(cause: unknown) {
+    super("Permission denied to read table", { cause });
+    this.name = "DbTablePermissionError";
+  }
 }
 
 function quoteIdentifier(identifier: string): string {
@@ -97,9 +104,44 @@ export async function listTables(
   client: DbClient,
   options: DbListOptions = {},
 ): Promise<string[]> {
-  return (await listQualifiedTables(client, options)).map(
-    (entry) => entry.name,
+  const tables = await listQualifiedTables(client, options);
+  const impersonate = options.impersonate;
+  if (!impersonate) return tables.map((entry) => entry.name);
+
+  const accessible = await client.transaction(async (tx) => {
+    await impersonate(tx);
+    return tx.query<{ table_schema: string; table_name: string }>(
+      `SELECT n.nspname AS table_schema, c.relname AS table_name
+       FROM pg_catalog.pg_class c
+       JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = ANY($1::text[])
+         AND c.relkind IN ('r', 'p')
+         AND has_schema_privilege(n.oid, 'USAGE')
+         AND (
+           has_table_privilege(c.oid, 'SELECT')
+           OR (
+             EXISTS (
+               SELECT 1 FROM pg_catalog.pg_attribute a
+               WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM pg_catalog.pg_attribute a
+               WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+                 AND NOT has_column_privilege(c.oid, a.attnum, 'SELECT')
+             )
+           )
+         )`,
+      [options.schemas ?? ["public"]],
+    );
+  });
+  const allowed = new Set(
+    accessible.rows.map((row) =>
+      JSON.stringify([row.table_schema, row.table_name]),
+    ),
   );
+  return tables
+    .filter((entry) => allowed.has(JSON.stringify([entry.schema, entry.table])))
+    .map((entry) => entry.name);
 }
 
 /**
@@ -139,15 +181,26 @@ export async function getTablePage(
 
   const { rowResult, countResult } = await client.transaction(async (tx) => {
     await options.impersonate?.(tx);
-    return {
-      rowResult: await tx.query<Record<string, unknown>>(
+    try {
+      const rowResult = await tx.query<Record<string, unknown>>(
         `SELECT * FROM ${quotedTable} ORDER BY ${orderBy} LIMIT $1 OFFSET $2`,
         [options.itemsPerPage, offset],
-      ),
-      countResult: await tx.query<{ total: string | number | bigint }>(
+      );
+      const countResult = await tx.query<{ total: string | number | bigint }>(
         `SELECT count(*) AS total FROM ${quotedTable}`,
-      ),
-    };
+      );
+      return { rowResult, countResult };
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "42501"
+      ) {
+        throw new DbTablePermissionError(error);
+      }
+      throw error;
+    }
   });
 
   return {

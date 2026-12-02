@@ -397,6 +397,38 @@ describe("authentication flow", () => {
     ).toBe(404);
   });
 
+  it("filters tables without SELECT access and rejects direct reads", async () => {
+    const tables = async (cookie: string) =>
+      (await request("GET", "/api/db/tables", { cookie }))
+        .body as unknown as string[];
+    expect(await tables(adminCookie)).toContain("legacy_config_cleanup");
+    expect(await tables(userCookie)).not.toContain("legacy_config_cleanup");
+    expect(await tables(userCookie)).not.toContain("legacy_config_import_state");
+    expect(
+      (await request("GET", "/api/db/legacy_config_cleanup", {
+        cookie: userCookie,
+      })).status,
+    ).toBe(403);
+    expect(
+      (await request("GET", "/api/db/legacy_config_cleanup", {
+        cookie: adminCookie,
+      })).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(
+          "GET",
+          `/api/db/legacy_config_cleanup?impersonate=${userId}`,
+          { cookie: adminCookie },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (await request("GET", "/api/db/does_not_exist", { cookie: userCookie }))
+        .status,
+    ).toBe(404);
+  });
+
   it("resets passwords, invalidating the old sessions", async () => {
     expect(
       (

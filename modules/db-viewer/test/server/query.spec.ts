@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import { getTablePage, listTables } from "../../src/runtime/server/utils/query";
+import {
+  DbTablePermissionError,
+  getTablePage,
+  listTables,
+} from "../../src/runtime/server/utils/query";
+import type { DbQueryable } from "../../src/runtime/server/types";
 
 let db: PGlite;
 
@@ -87,6 +92,54 @@ describe("listTables", () => {
       "items",
     ]);
   });
+
+  it("filters by schema and SELECT privileges without hiding RLS-empty tables", async () => {
+    await db.exec(`
+      CREATE ROLE viewer NOLOGIN;
+      CREATE TABLE rls_empty (id int);
+      ALTER TABLE rls_empty ENABLE ROW LEVEL SECURITY;
+      INSERT INTO rls_empty VALUES (1);
+      CREATE TABLE partial_access (id int, secret text);
+      CREATE TABLE column_access (id int, name text);
+      GRANT USAGE ON SCHEMA public TO viewer;
+      GRANT SELECT ON items, rls_empty TO viewer;
+      GRANT SELECT (id) ON partial_access TO viewer;
+      GRANT SELECT (id, name) ON column_access TO viewer;
+      GRANT SELECT ON other.things TO viewer;
+    `);
+    const impersonate = async (tx: DbQueryable) => {
+      await tx.query("SET LOCAL ROLE viewer");
+    };
+    const options = { schemas: ["public", "other"], impersonate };
+    expect(await listTables(db, options)).toEqual([
+      "column_access",
+      "items",
+      "rls_empty",
+    ]);
+    expect(
+      await listTables(db, {
+        ...options,
+        restrictedTables: ["items"],
+        hideRestricted: true,
+      }),
+    ).toEqual(["column_access", "rls_empty"]);
+    expect(
+      (await getTablePage(db, "rls_empty", {
+        ...options,
+        page: 1,
+        itemsPerPage: 10,
+      }))?.rows,
+    ).toEqual([]);
+    expect(
+      await getTablePage(db, "column_access", {
+        ...options,
+        page: 1,
+        itemsPerPage: 10,
+      }),
+    ).toBeDefined();
+    await db.exec("GRANT USAGE ON SCHEMA other TO viewer");
+    expect(await listTables(db, options)).toContain("other.things");
+  });
 });
 
 describe("getTablePage", () => {
@@ -138,5 +191,31 @@ describe("getTablePage", () => {
     });
     expect(page?.columns).toEqual(["id"]);
     expect(impersonate).toHaveBeenCalledOnce();
+  });
+
+  it("distinguishes read permission errors from other failures", async () => {
+    await db.exec(`
+      CREATE ROLE viewer NOLOGIN;
+      GRANT USAGE ON SCHEMA public TO viewer;
+      CREATE TABLE broken_policy (id int);
+      INSERT INTO broken_policy VALUES (1);
+      ALTER TABLE broken_policy ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY broken_select ON broken_policy FOR SELECT TO viewer
+        USING (1 / (id - id) > 0);
+      GRANT SELECT ON broken_policy TO viewer;
+    `);
+    const options = {
+      page: 1,
+      itemsPerPage: 10,
+      impersonate: async (tx: DbQueryable) => {
+        await tx.query("SET LOCAL ROLE viewer");
+      },
+    };
+    await expect(getTablePage(db, "secrets", options)).rejects.toBeInstanceOf(
+      DbTablePermissionError,
+    );
+    await expect(
+      getTablePage(db, "broken_policy", options),
+    ).rejects.toMatchObject({ code: "22012" });
   });
 });

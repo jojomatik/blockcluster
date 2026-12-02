@@ -16,8 +16,12 @@
         },
         "home": {
           "title": "Startseite"
+        },
+        "users": {
+          "title": "Benutzer"
         }
-      }
+      },
+      "logout": "Abmelden"
     },
     "footer": {
       "notice": {
@@ -161,6 +165,43 @@
           "unknown": "Unbekannt"
         },
         "update_status": "Status aktualisieren"
+      },
+      "auth": {
+        "username": "Benutzername",
+        "password": "Passwort",
+        "password_hint": "Mindestens 8 Zeichen"
+      },
+      "login": {
+        "title": "Anmelden",
+        "submit": "Anmelden",
+        "error": "Ungültiger Benutzername oder ungültiges Passwort."
+      },
+      "setup": {
+        "title": "blockcluster einrichten",
+        "description": "Erstelle das erste Administratorkonto.",
+        "submit": "Administrator erstellen",
+        "error": "Einrichtung fehlgeschlagen. Prüfe Benutzername und Passwort (mindestens 8 Zeichen)."
+      },
+      "users": {
+        "title": "Benutzerverwaltung",
+        "role": "Rolle",
+        "actions": "Aktionen",
+        "delete": "Löschen",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "error": "Die Aktion ist fehlgeschlagen.",
+        "create": {
+          "title": "Benutzer erstellen",
+          "submit": "Erstellen"
+        },
+        "reset_password": {
+          "action": "Passwort zurücksetzen",
+          "title": "Passwort zurücksetzen für {user}"
+        },
+        "server_roles": {
+          "edit": "Serverrollen",
+          "title": "Serverrollen von {user}"
+        }
       }
     }
   },

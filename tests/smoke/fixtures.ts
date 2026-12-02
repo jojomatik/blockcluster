@@ -31,9 +31,27 @@ export async function takeSnapshot(
 // Vuetify inlines its styles in dev mode, which exceeds unhead's default critical CSS budget. Not relevant for this app.
 const allowedMessages = [/^\[unhead\] Inline <style> is [\d.]+KB/];
 
-export const test = base.extend({
-  page: async ({ page }, use) => {
+export const smokeUser = {
+  username: "smoke-admin",
+  password: "smoke-password-1",
+};
+
+/**
+ * Completes the one-time setup (if still pending) and logs the page's browser context in.
+ */
+export async function authenticate(page: Page) {
+  await page.request.post("/api/auth/setup", { data: smokeUser });
+  const response = await page.request.post("/api/auth/login", {
+    data: smokeUser,
+  });
+  expect(response.status()).toBe(200);
+}
+
+export const test = base.extend<{ anonymous: boolean }>({
+  anonymous: [false, { option: true }],
+  page: async ({ page, anonymous }, use) => {
     const errors: string[] = [];
+    if (!anonymous) await authenticate(page);
 
     page.on("console", (message) => {
       if (

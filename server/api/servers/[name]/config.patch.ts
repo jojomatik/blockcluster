@@ -1,6 +1,6 @@
 import { defineEventHandler, readValidatedBody, sendNoContent } from "h3";
 import { z } from "zod";
-import { findServer } from "../../../utils/api";
+import { findServerWithRole } from "../../../utils/api";
 
 const configBodySchema = z.object({
   flags: z.array(z.string()).optional(),
@@ -12,7 +12,7 @@ const configBodySchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  const server = await findServer(event);
+  const server = await findServerWithRole(event, "manager");
   const body = await readValidatedBody(event, configBodySchema.parse);
   await server.updateConfig(body);
   return sendNoContent(event, 204);

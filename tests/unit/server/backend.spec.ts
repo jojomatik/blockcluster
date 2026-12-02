@@ -18,6 +18,7 @@ import {
   upsertServerConfig,
 } from "../../../server/db/config_store";
 
+import { SESSION_COOKIE, hashToken } from "../../../server/utils/auth";
 interface MockServerData {
   _name: string;
   _properties?: { serverPort?: number };
@@ -57,6 +58,9 @@ const mocks = vi.hoisted(() => {
   const instances: MockServer[] = [];
   const io = {
     emit: vi.fn(),
+    use: vi.fn(),
+    on: vi.fn(),
+    fetchSockets: vi.fn().mockResolvedValue([]),
     close: vi.fn((callback?: () => void) => callback?.()),
   };
   const server = Object.assign(
@@ -232,10 +236,12 @@ async function invoke(
   );
   const response = await fetch(baseUrl + requestPath, {
     method,
-    headers:
-      data.body === undefined
-        ? undefined
-        : { "content-type": "application/json" },
+    headers: {
+      cookie: `${SESSION_COOKIE}=test-session-token`,
+      ...(data.body === undefined
+        ? {}
+        : { "content-type": "application/json" }),
+    },
     body:
       data.body === undefined || method === "GET" || method === "HEAD"
         ? undefined
@@ -299,6 +305,13 @@ describe("Nitro backend", () => {
 
     backend = await import("../../../server/backend");
     await backend.startBackend();
+    const authStore = await import("../../../server/db/auth_store");
+    await authStore.createFirstAdmin("admin-id", "admin", "unused-hash");
+    await authStore.createSession(
+      { userId: "admin-id", role: "admin" },
+      hashToken("test-session-token"),
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
     const app = createApp();
     const router = createRouter();
     await register(router);

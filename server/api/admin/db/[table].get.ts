@@ -17,7 +17,7 @@ const querySchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  requireDbViewer(event);
+  await requireDbViewer(event);
   const { table } = await getValidatedRouterParams(event, paramsSchema.parse, {
     decode: true,
   });

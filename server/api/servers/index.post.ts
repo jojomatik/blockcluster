@@ -7,6 +7,7 @@ import {
 import fs from "fs";
 import path from "path";
 import { z } from "zod";
+import { requireAdmin } from "../../utils/auth";
 import {
   basePath,
   creatingServerNames,
@@ -15,6 +16,7 @@ import {
   isPortAvailable,
   port,
   servers,
+  updateSocketAccess,
 } from "../../backend";
 import Server from "../../components/server";
 import {
@@ -44,6 +46,7 @@ const createServerBodySchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
+  await requireAdmin(event);
   const {
     version,
     name: requestedName,
@@ -146,6 +149,7 @@ export default defineEventHandler(async (event) => {
     });
     servers.push(server);
     registeredServer = server;
+    await updateSocketAccess().catch(console.error);
     await server.update();
     void server.start().catch((error) => {
       console.error("Could not start newly created Paper server:", error);

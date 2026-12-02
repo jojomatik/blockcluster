@@ -16,8 +16,12 @@
         },
         "home": {
           "title": "Home"
+        },
+        "users": {
+          "title": "Users"
         }
-      }
+      },
+      "logout": "Log out"
     },
     "footer": {
       "notice": {
@@ -161,6 +165,43 @@
           "unknown": "Unknown"
         },
         "update_status": "Update Status"
+      },
+      "auth": {
+        "username": "Username",
+        "password": "Password",
+        "password_hint": "At least 8 characters"
+      },
+      "login": {
+        "title": "Log in",
+        "submit": "Log in",
+        "error": "Invalid username or password."
+      },
+      "setup": {
+        "title": "Set up blockcluster",
+        "description": "Create the first administrator account.",
+        "submit": "Create administrator",
+        "error": "Setup failed. Check the username and password (at least 8 characters)."
+      },
+      "users": {
+        "title": "User management",
+        "role": "Role",
+        "actions": "Actions",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "save": "Save",
+        "error": "The action failed.",
+        "create": {
+          "title": "Create user",
+          "submit": "Create"
+        },
+        "reset_password": {
+          "action": "Reset password",
+          "title": "Reset password for {user}"
+        },
+        "server_roles": {
+          "edit": "Server roles",
+          "title": "Server roles of {user}"
+        }
       }
     }
   },

@@ -55,7 +55,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     </v-row>
     <v-row>
       <v-col cols="12">
-        <CreateServerDialogComponent @created="refreshServers()" />
+        <CreateServerDialogComponent
+          v-if="auth.isAdmin.value || !auth.user.value"
+          @created="refreshServers()"
+        />
         <v-btn
           variant="elevated"
           color="secondary"
@@ -81,6 +84,7 @@ import Player from "#shared/components/player";
 
 const { t } = useI18n();
 const socket = useSocket();
+const auth = useAuth();
 const requestFetch = useRequestFetch();
 
 useHead({ title: "Home" });

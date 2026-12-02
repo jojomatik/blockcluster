@@ -77,8 +77,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <VersionDialogComponent
                           :server="server"
                           :disabled="
-                            server.status !== ServerStatus.Stopped &&
-                            server.status !== ServerStatus.Paused
+                            !canManage ||
+                            (server.status !== ServerStatus.Stopped &&
+                              server.status !== ServerStatus.Paused)
                           "
                           :updates="updates"
                           :updates-error="updatesError"
@@ -95,6 +96,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                       <td>
                         <v-switch
                           v-model="autostart"
+                          :disabled="!canManage"
                           class="ma-auto mb-1"
                           hide-details
                           color="secondary"
@@ -111,6 +113,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                           hide-details
                           color="secondary"
                           :model-value="pauseOnIdle.enable"
+                          :disabled="!canManage"
                           @update:model-value="setPauseEnabled"
                         />
                       </td>
@@ -139,6 +142,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                       <td style="display: flex; flex-direction: row">
                         <v-select
                           v-model="javaRuntime"
+                          :disabled="!canManage"
                           variant="underlined"
                           hide-details
                           density="compact"
@@ -162,6 +166,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                       </td>
                     </tr>
                     <FlagDialogComponent
+                      v-if="canManage"
                       :server="server"
                       :flags="server.flags"
                     />
@@ -223,18 +228,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           <v-card-actions class="px-4">
             <ToggleButtonComponent
               :status="server.status"
-              :disabled="!hasJavaRuntime"
+              :disabled="!hasJavaRuntime || !canOperate"
               @start="handleAction('start')"
               @stop="handleAction('stop')"
             />
             <RestartButtonComponent
               :status="server.status"
-              :disabled="!hasJavaRuntime"
+              :disabled="!hasJavaRuntime || !canOperate"
               @restart="handleAction('restart')"
             />
             <PauseButtonComponent
               :status="server.status"
-              :disabled="!hasJavaRuntime"
+              :disabled="!hasJavaRuntime || !canOperate"
               @pause="handleAction('pause')"
               @unpause="handleAction('start')"
             />
@@ -248,6 +253,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
               {{ t("gui.views.server.update_status") }}
             </v-btn>
             <WorldDeleteDialogComponent
+              v-if="auth.isAdmin.value || !auth.user.value"
               button-class="ml-auto"
               :server="server"
               :status="server.status"
@@ -341,6 +347,8 @@ const server = props.server;
 const { t } = useI18n();
 const route = useRoute();
 const socket = useSocket();
+const auth = useAuth();
+const { canOperate, canManage } = useServerPermissions(server.name);
 
 const detailed = props.detailed === true;
 

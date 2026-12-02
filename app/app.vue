@@ -36,10 +36,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
       <v-tabs color="secondary" class="ml-4">
         <v-tab to="/">{{ t("gui.appbar.navigation.home.title") }}</v-tab>
+        <v-tab v-if="auth.isAdmin.value" to="/users">
+          {{ t("gui.appbar.navigation.users.title") }}
+        </v-tab>
         <v-tab to="/about">{{ t("gui.appbar.navigation.about.title") }}</v-tab>
-        <v-tab v-if="config.public.dbViewer" to="/admin/db">{{
-          t("gui.appbar.navigation.database.title")
-        }}</v-tab>
+        <v-tab
+          v-if="config.public.dbViewer && auth.isAdmin.value"
+          to="/admin/db"
+          >{{ t("gui.appbar.navigation.database.title") }}</v-tab
+        >
       </v-tabs>
 
       <div class="d-flex align-center ml-auto">
@@ -91,6 +96,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             </div>
           </template>
         </v-select>
+        <v-menu v-if="auth.user.value">
+          <template #activator="{ props: menuProps }">
+            <v-btn v-bind="menuProps" class="user-menu" variant="text">
+              <v-icon start :icon="mdiAccountCircle" />
+              {{ auth.user.value.username }}
+            </v-btn>
+          </template>
+          <v-list>
+            <v-list-item
+              class="logout"
+              :title="t('gui.appbar.logout')"
+              @click="logout"
+            />
+          </v-list>
+        </v-menu>
       </div>
     </v-app-bar>
 
@@ -129,7 +149,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 </template>
 
 <script setup lang="ts">
-import { mdiGithub, mdiTranslate } from "@mdi/js";
+import { mdiAccountCircle, mdiGithub, mdiTranslate } from "@mdi/js";
 import GitHubVersionLink from "@/components/GitHubVersionLink.vue";
 import { getVersion } from "#shared/version";
 
@@ -140,6 +160,12 @@ const GIT_ROOT = "https://github.com/jojomatik/blockcluster";
 
 const { t, te, locale, availableLocales, setLocale } = useI18n();
 const theme = useTheme();
+const auth = useAuth();
+
+async function logout() {
+  await auth.logout();
+  await navigateTo("/login");
+}
 const config = useRuntimeConfig();
 type AppLocale = typeof locale.value;
 

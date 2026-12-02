@@ -16,9 +16,10 @@ An in-browser manager for your minecraft servers.
 - Change start flags
 - Start servers with backend
 - Show server favicon to differentiate servers easier
+- Manage users and per-server roles (see ["Authentication and permissions"](#authentication-and-permissions))
 
 ## Roadmap for future releases
-- Authentication
+- Password reset flow for users
 
 ## Breaking changes
 blockcluster has been migrated to [Nuxt 4](https://nuxt.com) (Vue 3 and Vuetify 3). The frontend and the backend are now a single Nuxt server. If you run the docker image, the user interface changes (first two points) are the only ones that affect you.

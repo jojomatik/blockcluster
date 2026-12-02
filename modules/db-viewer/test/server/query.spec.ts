@@ -101,6 +101,7 @@ describe("listTables", () => {
       INSERT INTO rls_empty VALUES (1);
       CREATE TABLE partial_access (id int, secret text);
       CREATE TABLE column_access (id int, name text);
+      INSERT INTO column_access VALUES (1, 'first'), (2, 'second');
       GRANT USAGE ON SCHEMA public TO viewer;
       GRANT SELECT ON items, rls_empty TO viewer;
       GRANT SELECT (id) ON partial_access TO viewer;
@@ -132,13 +133,21 @@ describe("listTables", () => {
         })
       )?.rows,
     ).toEqual([]);
-    expect(
-      await getTablePage(db, "column_access", {
-        ...options,
-        page: 1,
-        itemsPerPage: 10,
-      }),
-    ).toBeDefined();
+    const columnPage = await getTablePage(db, "column_access", {
+      ...options,
+      page: 1,
+      itemsPerPage: 10,
+    });
+    expect(columnPage?.total).toBe(2);
+    expect(columnPage?.rows).toHaveLength(2);
+    const sortedPage = await getTablePage(db, "column_access", {
+      ...options,
+      page: 1,
+      itemsPerPage: 1,
+      sortBy: "id",
+      sortOrder: "desc",
+    });
+    expect(sortedPage?.rows).toEqual([{ id: 2, name: "second" }]);
     await db.exec("GRANT USAGE ON SCHEMA other TO viewer");
     expect(await listTables(db, options)).toContain("other.things");
   });

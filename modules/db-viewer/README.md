@@ -38,6 +38,8 @@ When impersonation is available, non-admins only see tables for which their effe
 and SELECT privileges, in addition to the configured restrictions. Row-level security still filters the rows; tables
 with no visible rows remain listed. Admins see all configured tables, including while impersonating; a read denied by
 database privileges returns HTTP 403. Without an impersonation hook, the viewer uses the adapter's database identity.
+When only column-level SELECT grants are available, choose a sort column for deterministic pagination; the default
+`ctid` ordering requires table-level SELECT.
 
 ## Translations
 

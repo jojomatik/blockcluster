@@ -173,17 +173,27 @@ export async function getTablePage(
 
   const quotedTable = `${quoteIdentifier(schema)}.${quoteIdentifier(tableName)}`;
   const sortDirection = options.sortOrder === "desc" ? "DESC" : "ASC";
-  const orderBy =
+  const sortColumn =
     options.sortBy && columns.includes(options.sortBy)
       ? `${quoteIdentifier(options.sortBy)} ${sortDirection}`
-      : "ctid";
+      : undefined;
   const offset = (options.page - 1) * options.itemsPerPage;
 
   const { rowResult, countResult } = await client.transaction(async (tx) => {
     await options.impersonate?.(tx);
     try {
+      let orderBy = sortColumn;
+      if (!orderBy) {
+        const { rows } = await tx.query<{ allowed: boolean }>(
+          "SELECT has_table_privilege($1::text, 'SELECT') AS allowed",
+          [quotedTable],
+        );
+        if (!rows[0]) throw new Error("Missing table privilege result");
+        // Reading ctid requires table-level SELECT, not just individual column grants.
+        if (rows[0].allowed) orderBy = "ctid";
+      }
       const rowResult = await tx.query<Record<string, unknown>>(
-        `SELECT * FROM ${quotedTable} ORDER BY ${orderBy} LIMIT $1 OFFSET $2`,
+        `SELECT * FROM ${quotedTable}${orderBy ? ` ORDER BY ${orderBy}` : ""} LIMIT $1 OFFSET $2`,
         [options.itemsPerPage, offset],
       );
       const countResult = await tx.query<{ total: string | number | bigint }>(

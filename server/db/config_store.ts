@@ -322,7 +322,12 @@ export interface DbTablePageOptions {
   sortOrder?: "asc" | "desc";
   /** If set, rows are read as this user with row level security applied. */
   impersonateUserId?: string;
+  /** If set, tables in `RESTRICTED_DB_TABLES` are treated as non-existent. */
+  hideRestricted?: boolean;
 }
+
+/** Tables that are only visible to admins in the database viewer. */
+export const RESTRICTED_DB_TABLES = ["users", "server_roles", "sessions"];
 
 function requireClient(): PGlite {
   if (!client) throw new Error("Configuration database is not initialized");
@@ -339,14 +344,18 @@ function toJsonValue(value: unknown): unknown {
 
 /**
  * Lists the tables of the `public` schema.
+ *
+ * @param hideRestricted whether to omit the tables in `RESTRICTED_DB_TABLES`.
  */
-export async function listDbTables(): Promise<string[]> {
+export async function listDbTables(hideRestricted = false): Promise<string[]> {
   const result = await requireClient().query<{ table_name: string }>(
     `SELECT table_name FROM information_schema.tables
      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
      ORDER BY table_name`,
   );
-  return result.rows.map((row) => row.table_name);
+  return result.rows
+    .map((row) => row.table_name)
+    .filter((name) => !hideRestricted || !RESTRICTED_DB_TABLES.includes(name));
 }
 
 /**
@@ -362,7 +371,8 @@ export async function getDbTablePage(
   options: DbTablePageOptions,
 ): Promise<DbTablePage | undefined> {
   const db = requireClient();
-  if (!(await listDbTables()).includes(table)) return undefined;
+  if (!(await listDbTables(options.hideRestricted)).includes(table))
+    return undefined;
 
   const columnResult = await db.query<{ column_name: string }>(
     `SELECT column_name FROM information_schema.columns

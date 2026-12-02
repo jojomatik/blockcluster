@@ -118,7 +118,7 @@ beforeAll(async () => {
       }),
     );
   router.get(
-    "/api/admin/db/tables",
+    "/api/db/tables",
     defineEventHandler(async (event) => {
       await api.requireDbViewer(event);
       return [];
@@ -354,12 +354,12 @@ describe("authentication flow", () => {
     ).toBe(404);
   });
 
-  it("only lets admins use the database viewer", async () => {
-    const url = "/api/admin/db/tables";
-    expect((await request("GET", url, { cookie: userCookie })).status).toBe(
-      403,
-    );
+  it("lets any logged-in user use the database viewer", async () => {
+    const url = "/api/db/tables";
     expect((await request("GET", url)).status).toBe(401);
+    expect((await request("GET", url, { cookie: userCookie })).status).toBe(
+      200,
+    );
     expect((await request("GET", url, { cookie: adminCookie })).status).toBe(
       200,
     );

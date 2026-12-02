@@ -20,9 +20,9 @@ export interface ModuleOptions {
    * authorization. Aliases like `~~` are supported.
    */
   adapter: string;
-  /** The database schema to list tables from. */
-  schema: string;
-  /** Tables only admins can see. */
+  /** The database schemas to list tables from. Tables of schemas other than the first are named `schema.table`. */
+  schemas: string[];
+  /** Tables only admins can see: table names (of the first schema), `schema.table` or `schema.*`. */
   restrictedTables: string[];
   /** The selectable page sizes. */
   pageSizes: number[];
@@ -47,7 +47,7 @@ export default defineNuxtModule<ModuleOptions>({
     route: "/db",
     apiBase: "/api/db",
     adapter: "",
-    schema: "public",
+    schemas: ["public"],
     restrictedTables: [],
     pageSizes: [10, 25, 50, 100],
     defaultItemsPerPage: 25,
@@ -70,7 +70,7 @@ export default defineNuxtModule<ModuleOptions>({
       defaultItemsPerPage: options.defaultItemsPerPage,
     };
     nuxt.options.runtimeConfig.dbViewer = {
-      schema: options.schema,
+      schemas: options.schemas,
       restrictedTables: options.restrictedTables,
       maxItemsPerPage,
       defaultItemsPerPage: options.defaultItemsPerPage,

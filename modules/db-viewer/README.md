@@ -9,23 +9,24 @@ export default defineNuxtConfig({
   modules: ["./modules/db-viewer/src/module"],
   dbViewer: {
     adapter: "~~/server/db/db_viewer_adapter",
-    restrictedTables: ["users", "sessions"],
+    schemas: ["public", "auth"],
+    restrictedTables: ["auth.*"],
   },
 });
 ```
 
 ## Options
 
-| Option                | Default                         | Description                                                                   |
-| --------------------- | ------------------------------- | ----------------------------------------------------------------------------- |
-| `adapter`             | – (required)                    | File whose default export is a `DbViewerAdapter`.                             |
-| `enabled`             | `NODE_ENV !== "production"`     | Override at runtime with `NUXT_PUBLIC_DB_VIEWER`. Disabled routes return 404. |
-| `route`               | `/db`                           | Path of the page.                                                             |
-| `apiBase`             | `/api/db`                       | Base of `GET {apiBase}/tables`, `/impersonation` and `/:table`.               |
-| `schema`              | `public`                        | Schema to list tables from.                                                   |
-| `restrictedTables`    | `[]`                            | Tables only admins see.                                                       |
-| `pageSizes`           | `[10, 25, 50, 100]`             | Selectable page sizes; the largest is the API's maximum.                      |
-| `defaultItemsPerPage` | `25`                            | Initial page size.                                                            |
+| Option                | Default                     | Description                                                                                |
+| --------------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
+| `adapter`             | – (required)                | File whose default export is a `DbViewerAdapter`.                                          |
+| `enabled`             | `NODE_ENV !== "production"` | Override at runtime with `NUXT_PUBLIC_DB_VIEWER`. Disabled routes return 404.              |
+| `route`               | `/db`                       | Path of the page.                                                                          |
+| `apiBase`             | `/api/db`                   | Base of `GET {apiBase}/tables`, `/impersonation` and `/:table`.                            |
+| `schemas`             | `["public"]`                | Schemas to list tables from. Tables of the first are named `table`, others `schema.table`. |
+| `restrictedTables`    | `[]`                        | Tables only admins see: `table` (first schema), `schema.table` or `schema.*`.              |
+| `pageSizes`           | `[10, 25, 50, 100]`         | Selectable page sizes; the largest is the API's maximum.                                   |
+| `defaultItemsPerPage` | `25`                        | Initial page size.                                                                         |
 
 ## Adapter
 

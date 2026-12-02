@@ -22,7 +22,62 @@ afterEach(async () => {
 describe("listTables", () => {
   it("lists the tables of the configured schema", async () => {
     expect(await listTables(db)).toEqual(["items", "secrets"]);
-    expect(await listTables(db, { schema: "other" })).toEqual(["things"]);
+    expect(await listTables(db, { schemas: ["other"] })).toEqual(["things"]);
+  });
+
+  it("orders schemas as configured and tables by their names", async () => {
+    await db.exec(`
+      CREATE TABLE other.zebra (id int);
+      CREATE TABLE other."Zebra" (id int);
+    `);
+    expect(await listTables(db, { schemas: ["other", "public"] })).toEqual([
+      "Zebra",
+      "things",
+      "zebra",
+      "public.items",
+      "public.secrets",
+    ]);
+  });
+
+  it("lists multiple schemas and restricts whole schemas", async () => {
+    const schemas = ["public", "other"];
+    expect(await listTables(db, { schemas })).toEqual([
+      "items",
+      "secrets",
+      "other.things",
+    ]);
+    expect(
+      await listTables(db, {
+        schemas,
+        restrictedTables: ["other.*", "secrets"],
+        hideRestricted: true,
+      }),
+    ).toEqual(["items"]);
+    expect(
+      await getTablePage(db, "other.things", {
+        schemas,
+        page: 1,
+        itemsPerPage: 5,
+      }),
+    ).toBeDefined();
+    expect(
+      await getTablePage(db, "other.things", {
+        schemas,
+        restrictedTables: ["other.*"],
+        hideRestricted: true,
+        page: 1,
+        itemsPerPage: 5,
+      }),
+    ).toBeUndefined();
+    expect(
+      await getTablePage(db, "other.things", {
+        schemas,
+        restrictedTables: ["other.things"],
+        hideRestricted: true,
+        page: 1,
+        itemsPerPage: 5,
+      }),
+    ).toBeUndefined();
   });
 
   it("omits restricted tables only on request", async () => {
@@ -78,7 +133,7 @@ describe("getTablePage", () => {
     const page = await getTablePage(db, "things", {
       page: 1,
       itemsPerPage: 10,
-      schema: "other",
+      schemas: ["other"],
       impersonate,
     });
     expect(page?.columns).toEqual(["id"]);

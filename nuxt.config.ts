@@ -61,7 +61,8 @@ export default defineNuxtConfig({
   // Enabled in development; set NUXT_PUBLIC_DB_VIEWER=true to enable in production.
   dbViewer: {
     adapter: "~~/server/db/db_viewer_adapter",
-    restrictedTables: ["users", "server_roles", "sessions"],
+    schemas: ["public", "auth"],
+    restrictedTables: ["auth.*", "server_roles"],
   },
   runtimeConfig: {
     public: {

@@ -21,8 +21,8 @@ vi.mock("nitropack/runtime", () => ({
   useRuntimeConfig: () => ({
     public: { dbViewer: true },
     dbViewer: {
-      schema: "public",
-      restrictedTables: ["users", "server_roles", "sessions"],
+      schemas: ["public", "auth"],
+      restrictedTables: ["auth.*", "server_roles"],
       maxItemsPerPage: 100,
       defaultItemsPerPage: 25,
     },
@@ -376,15 +376,25 @@ describe("authentication flow", () => {
     const tables = async (cookie: string) =>
       (await request("GET", "/api/db/tables", { cookie }))
         .body as unknown as string[];
-    expect(await tables(adminCookie)).toContain("users");
-    expect(await tables(userCookie)).not.toContain("users");
+    expect(await tables(adminCookie)).toContain("auth.users");
+    expect(await tables(adminCookie)).toContain("auth.sessions");
+    expect(await tables(adminCookie)).toContain("server_roles");
+    expect(await tables(userCookie)).not.toContain("auth.users");
+    expect(await tables(userCookie)).not.toContain("auth.sessions");
+    expect(await tables(userCookie)).not.toContain("server_roles");
     expect(await tables(userCookie)).toContain("server_configs");
     expect(
-      (await request("GET", "/api/db/users", { cookie: userCookie })).status,
+      (await request("GET", "/api/db/auth.users", { cookie: userCookie }))
+        .status,
     ).toBe(404);
     expect(
-      (await request("GET", "/api/db/users", { cookie: adminCookie })).status,
+      (await request("GET", "/api/db/auth.users", { cookie: adminCookie }))
+        .status,
     ).toBe(200);
+    expect(
+      (await request("GET", "/api/db/auth.sessions", { cookie: userCookie }))
+        .status,
+    ).toBe(404);
   });
 
   it("resets passwords, invalidating the old sessions", async () => {

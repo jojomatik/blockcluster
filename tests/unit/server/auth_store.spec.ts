@@ -258,6 +258,57 @@ describe("orphan reconciliation", () => {
 });
 
 describe("migration of existing instances", () => {
+  it("preserves users, sessions, roles and row security when moving auth tables", async () => {
+    await closeConfigStore();
+    const oldBase = fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-old-"));
+    const oldMigrations = fs.mkdtempSync(
+      path.join(os.tmpdir(), "blockcluster-migrations-"),
+    );
+    const source = path.resolve(process.cwd(), "drizzle");
+    fs.mkdirSync(path.join(oldMigrations, "meta"));
+    for (const file of ["0000_initial.sql", "0001_auth.sql"]) {
+      fs.copyFileSync(path.join(source, file), path.join(oldMigrations, file));
+    }
+    const journal = JSON.parse(
+      fs.readFileSync(path.join(source, "meta/_journal.json"), "utf8"),
+    ) as { entries: unknown[] };
+    fs.writeFileSync(
+      path.join(oldMigrations, "meta/_journal.json"),
+      JSON.stringify({ ...journal, entries: journal.entries.slice(0, 2) }),
+    );
+    const client = new PGlite(path.join(oldBase, "blockcluster.db"));
+    await runMigrations(client, oldMigrations);
+    await client.exec(`
+      INSERT INTO public.users (id, username, password_hash, role)
+        VALUES ('admin', 'Admin', 'hash', 'admin'), ('alice', 'Alice', 'hash', 'user');
+      INSERT INTO public.sessions (token_hash, user_id, expires_at)
+        VALUES ('alice-token', 'alice', '2099-01-01');
+      INSERT INTO public.server_roles (user_id, server_name, role)
+        VALUES ('alice', 'survival', 'viewer');
+    `);
+    await client.close();
+
+    await initializeConfigStore(oldBase);
+    expect(await countUsers()).toBe(2);
+    expect((await resolveSession("alice-token"))?.id).toBe("alice");
+    expect(await getServerRoles(admin, "alice")).toEqual({
+      survival: "viewer",
+    });
+    expect(
+      await withContext(alice, (tx) => tx.select().from(users)),
+    ).toHaveLength(1);
+    expect(
+      await withContext(admin, (tx) => tx.select().from(users)),
+    ).toHaveLength(2);
+    await deleteUser(admin, "alice");
+    expect(await requireDatabase().select().from(sessions)).toHaveLength(0);
+    expect(await getServerRoles(admin, "alice")).toEqual({});
+
+    await closeConfigStore();
+    fs.rmSync(oldBase, { recursive: true, force: true });
+    fs.rmSync(oldMigrations, { recursive: true, force: true });
+  });
+
   it("adds the auth tables to a database created before authentication existed", async () => {
     await closeConfigStore();
     const oldBase = fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-old-"));

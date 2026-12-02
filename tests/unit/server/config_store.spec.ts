@@ -239,8 +239,9 @@ describe("db viewer impersonation", () => {
     );
     const options = { page: 1, itemsPerPage: 10 };
     const readUsers = (userId?: string) =>
-      getTablePage(requireClient(), "users", {
+      getTablePage(requireClient(), "auth.users", {
         ...options,
+        schemas: ["public", "auth"],
         impersonate: userId
           ? (tx) => dbViewerAdapter.impersonate(tx, userId)
           : undefined,

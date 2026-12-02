@@ -4,7 +4,7 @@ import adapter from "#db-viewer-adapter";
 import type { DbViewerAdapter, DbViewerUser } from "../types";
 
 export interface DbViewerServerConfig {
-  schema: string;
+  schemas: string[];
   restrictedTables: string[];
   maxItemsPerPage: number;
   defaultItemsPerPage: number;

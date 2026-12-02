@@ -2,20 +2,21 @@ import { createError, getValidatedRouterParams, type H3Event } from "h3";
 import { useRuntimeConfig } from "nitropack/runtime";
 import { z } from "zod";
 import { servers } from "../backend";
-import type { ServerRole } from "#shared/components/auth";
+import type { AuthUser, ServerRole } from "#shared/components/auth";
 import type Server from "../components/server";
-import { requireAdmin, requireServerRole } from "./auth";
+import { requireServerRole, requireUser } from "./auth";
 
 /**
- * Throws a 404 unless the database viewer is enabled and a 403 unless the user is an admin.
+ * Throws a 404 unless the database viewer is enabled and a 401 unless the user is logged in.
  *
  * @param event the current request event.
+ * @returns the current user.
  */
-export async function requireDbViewer(event: H3Event): Promise<void> {
+export async function requireDbViewer(event: H3Event): Promise<AuthUser> {
   if (!useRuntimeConfig(event).public.dbViewer) {
     throw createError({ statusCode: 404, statusMessage: "Not found" });
   }
-  await requireAdmin(event);
+  return await requireUser(event);
 }
 
 const serverNameParamsSchema = z.object({ name: z.string().min(1) });

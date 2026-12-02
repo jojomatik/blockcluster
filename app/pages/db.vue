@@ -25,6 +25,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <v-card-title>{{ t("gui.views.database.title") }}</v-card-title>
       <v-card-text>
         <v-select
+          v-if="isAdmin"
           v-model="impersonate"
           :items="userItems"
           :label="t('gui.views.database.impersonate')"
@@ -87,11 +88,16 @@ useHead({ title: "Database" });
 
 const { data: tables, error: tablesError } = await useAsyncData(
   "db-tables",
-  () => requestFetch<string[]>("/api/admin/db/tables"),
+  () => requestFetch<string[]>("/api/db/tables"),
 );
 
+const { isAdmin } = useAuth();
 const { data: users } = useAsyncData("db-users", () =>
-  requestFetch<{ id: string; username: string; role: string }[]>("/api/users"),
+  isAdmin.value
+    ? requestFetch<{ id: string; username: string; role: string }[]>(
+        "/api/users",
+      )
+    : Promise.resolve([]),
 );
 const userItems = computed(() =>
   (Array.isArray(users.value) ? users.value : []).map((user) => ({
@@ -115,7 +121,7 @@ const {
     if (!table.value) return undefined;
     const sort = sortBy.value[0];
     return await requestFetch<TablePage>(
-      `/api/admin/db/${encodeURIComponent(table.value)}`,
+      `/api/db/${encodeURIComponent(table.value)}`,
       {
         query: {
           page: page.value,

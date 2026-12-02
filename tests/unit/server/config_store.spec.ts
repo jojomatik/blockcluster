@@ -305,6 +305,20 @@ describe("db viewer impersonation", () => {
       )?.total,
     ).toBe(2);
   }, 15000);
+
+  it("hides restricted tables on request", async () => {
+    await initializeConfigStore(createBasePath());
+    const options = { page: 1, itemsPerPage: 10 };
+    expect(await listDbTables()).toContain("sessions");
+    const visible = await listDbTables(true);
+    expect(visible).toContain("server_configs");
+    for (const name of ["users", "server_roles", "sessions"]) {
+      expect(visible).not.toContain(name);
+      expect(
+        await getDbTablePage(name, { ...options, hideRestricted: true }),
+      ).toBeUndefined();
+    }
+  }, 15000);
 });
 
 describe("migration runner", () => {

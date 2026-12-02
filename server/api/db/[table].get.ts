@@ -5,8 +5,8 @@ import {
   getValidatedRouterParams,
 } from "h3";
 import { z } from "zod";
-import { getDbTablePage } from "../../../db/config_store";
-import { requireDbViewer } from "../../../utils/api";
+import { getDbTablePage } from "../../db/config_store";
+import { requireDbViewer } from "../../utils/api";
 
 const paramsSchema = z.object({ table: z.string().min(1) });
 const querySchema = z.object({
@@ -18,15 +18,18 @@ const querySchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  await requireDbViewer(event);
+  const user = await requireDbViewer(event);
+  const isAdmin = user.role === "admin";
   const { table } = await getValidatedRouterParams(event, paramsSchema.parse, {
     decode: true,
   });
   const query = await getValidatedQuery(event, querySchema.parse);
   const { impersonate, ...options } = query;
+  // Non-admins always read with row level security applied as themselves.
   const page = await getDbTablePage(table, {
     ...options,
-    impersonateUserId: impersonate,
+    impersonateUserId: isAdmin ? impersonate : user.id,
+    hideRestricted: !isAdmin,
   });
   if (!page) {
     throw createError({ statusCode: 404, statusMessage: "Table not found" });

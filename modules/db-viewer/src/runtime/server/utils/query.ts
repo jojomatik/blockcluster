@@ -81,11 +81,13 @@ async function listQualifiedTables(
       schema: row.table_schema,
       table: row.table_name,
     }))
-    .sort(
-      (a, b) =>
-        schemas.indexOf(a.schema) - schemas.indexOf(b.schema) ||
-        (a.table < b.table ? -1 : a.table > b.table ? 1 : 0),
-    );
+    .sort((a, b) => {
+      const schemaOrder = schemas.indexOf(a.schema) - schemas.indexOf(b.schema);
+      if (schemaOrder !== 0) return schemaOrder;
+      if (a.table < b.table) return -1;
+      if (a.table > b.table) return 1;
+      return 0;
+    });
 }
 
 /**

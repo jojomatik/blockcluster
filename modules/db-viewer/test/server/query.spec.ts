@@ -25,6 +25,20 @@ describe("listTables", () => {
     expect(await listTables(db, { schemas: ["other"] })).toEqual(["things"]);
   });
 
+  it("orders schemas as configured and tables by their names", async () => {
+    await db.exec(`
+      CREATE TABLE other.zebra (id int);
+      CREATE TABLE other."Zebra" (id int);
+    `);
+    expect(await listTables(db, { schemas: ["other", "public"] })).toEqual([
+      "Zebra",
+      "things",
+      "zebra",
+      "public.items",
+      "public.secrets",
+    ]);
+  });
+
   it("lists multiple schemas and restricts whole schemas", async () => {
     const schemas = ["public", "other"];
     expect(await listTables(db, { schemas })).toEqual([

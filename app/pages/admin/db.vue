@@ -25,6 +25,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <v-card-title>{{ t("gui.views.database.title") }}</v-card-title>
       <v-card-text>
         <v-select
+          v-model="impersonate"
+          :items="userItems"
+          :label="t('gui.views.database.impersonate')"
+          :hint="t('gui.views.database.impersonate_hint')"
+          persistent-hint
+          clearable
+          density="compact"
+          class="mb-4"
+          style="max-width: 400px"
+          @update:model-value="resetView"
+        />
+        <v-select
           v-model="table"
           :items="tables ?? []"
           :label="t('gui.views.database.table')"
@@ -78,6 +90,17 @@ const { data: tables, error: tablesError } = await useAsyncData(
   () => requestFetch<string[]>("/api/admin/db/tables"),
 );
 
+const { data: users } = await useAsyncData("db-users", () =>
+  requestFetch<{ id: string; username: string; role: string }[]>("/api/users"),
+);
+const userItems = computed(() =>
+  (users.value ?? []).map((user) => ({
+    title: `${user.username} (${user.role})`,
+    value: user.id,
+  })),
+);
+const impersonate = ref<string | null>(null);
+
 const table = ref<string | undefined>(tables.value?.[0]);
 const page = ref(1);
 const itemsPerPage = ref(25);
@@ -99,11 +122,12 @@ const {
           itemsPerPage: itemsPerPage.value,
           sortBy: sort?.key,
           sortOrder: sort?.order,
+          impersonate: impersonate.value ?? undefined,
         },
       },
     );
   },
-  { watch: [table, page, itemsPerPage, sortBy], deep: true },
+  { watch: [table, impersonate, page, itemsPerPage, sortBy], deep: true },
 );
 
 const rows = computed(() => result.value?.rows ?? []);

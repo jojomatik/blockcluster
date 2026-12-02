@@ -320,6 +320,8 @@ export interface DbTablePageOptions {
   itemsPerPage: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+  /** If set, rows are read as this user with row level security applied. */
+  impersonateUserId?: string;
 }
 
 function requireClient(): PGlite {
@@ -349,7 +351,8 @@ export async function listDbTables(): Promise<string[]> {
 
 /**
  * Reads one page of a table. Returns `undefined` if the table does not exist.
- * The table and sort column are only used if they exist in the database.
+ * The table and sort column are only used if they exist in the database. With `impersonateUserId`, the read runs as
+ * the unprivileged app role for that user, so row level security applies.
  *
  * @param table the name of the table.
  * @param options pagination and sorting options.
@@ -377,13 +380,23 @@ export async function getDbTablePage(
       : "ctid";
   const offset = (options.page - 1) * options.itemsPerPage;
 
-  const rowResult = await db.query<Record<string, unknown>>(
-    `SELECT * FROM ${quotedTable} ORDER BY ${orderBy} LIMIT $1 OFFSET $2`,
-    [options.itemsPerPage, offset],
-  );
-  const countResult = await db.query<{ total: string | number | bigint }>(
-    `SELECT count(*) AS total FROM ${quotedTable}`,
-  );
+  const { rowResult, countResult } = await db.transaction(async (tx) => {
+    if (options.impersonateUserId) {
+      await tx.query(`SELECT set_config('request.jwt.claim.sub', $1, true)`, [
+        options.impersonateUserId,
+      ]);
+      await tx.query(`SET LOCAL ROLE blockcluster_app`);
+    }
+    return {
+      rowResult: await tx.query<Record<string, unknown>>(
+        `SELECT * FROM ${quotedTable} ORDER BY ${orderBy} LIMIT $1 OFFSET $2`,
+        [options.itemsPerPage, offset],
+      ),
+      countResult: await tx.query<{ total: string | number | bigint }>(
+        `SELECT count(*) AS total FROM ${quotedTable}`,
+      ),
+    };
+  });
 
   return {
     columns,

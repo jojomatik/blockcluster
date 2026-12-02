@@ -14,6 +14,7 @@ import {
   reconcileServerConfigs,
   upsertServerConfig,
 } from "#server/db/config_store.ts";
+import { createFirstAdmin, createUser } from "#server/db/auth_store.ts";
 import { runMigrations } from "#server/db/migrations.ts";
 
 vi.mock("../../../server/components/java_runtime", () => ({
@@ -276,6 +277,33 @@ describe("db viewer helpers", () => {
       sortBy: "nope; DROP TABLE x",
     });
     expect(ignoredSort?.total).toBe(2);
+  }, 15000);
+});
+
+describe("db viewer impersonation", () => {
+  it("applies row level security for the impersonated user", async () => {
+    await initializeConfigStore(createBasePath());
+    await createFirstAdmin("admin", "admin", "h");
+    await createUser(
+      { userId: "admin", role: "admin" },
+      { id: "alice", username: "alice", passwordHash: "h", role: "user" },
+    );
+    const options = { page: 1, itemsPerPage: 10 };
+
+    expect((await getDbTablePage("users", options))?.total).toBe(2);
+    const asAlice = await getDbTablePage("users", {
+      ...options,
+      impersonateUserId: "alice",
+    });
+    expect(asAlice?.rows.map((row) => row.id)).toEqual(["alice"]);
+    expect(
+      (
+        await getDbTablePage("users", {
+          ...options,
+          impersonateUserId: "admin",
+        })
+      )?.total,
+    ).toBe(2);
   }, 15000);
 });
 

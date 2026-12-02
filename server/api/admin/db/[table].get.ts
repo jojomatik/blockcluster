@@ -14,6 +14,7 @@ const querySchema = z.object({
   itemsPerPage: z.coerce.number().int().min(1).max(100).default(25),
   sortBy: z.string().optional(),
   sortOrder: z.enum(["asc", "desc"]).optional(),
+  impersonate: z.string().min(1).optional(),
 });
 
 export default defineEventHandler(async (event) => {
@@ -22,7 +23,11 @@ export default defineEventHandler(async (event) => {
     decode: true,
   });
   const query = await getValidatedQuery(event, querySchema.parse);
-  const page = await getDbTablePage(table, query);
+  const { impersonate, ...options } = query;
+  const page = await getDbTablePage(table, {
+    ...options,
+    impersonateUserId: impersonate,
+  });
   if (!page) {
     throw createError({ statusCode: 404, statusMessage: "Table not found" });
   }

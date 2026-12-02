@@ -28,6 +28,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           v-if="impersonation?.enabled"
           v-model="impersonate"
           :items="userItems"
+          item-title="label"
+          item-value="id"
           :label="t('db_viewer.impersonate')"
           :hint="t('db_viewer.impersonate_hint')"
           persistent-hint
@@ -97,7 +99,7 @@ const { data: tables, error: tablesError } = await useAsyncData(
 const { data: impersonation } = useAsyncData("db-impersonation", () =>
   requestFetch<{
     enabled: boolean;
-    users: { value: string; title: string }[];
+    users: { id: string; label: string }[];
   }>(`${apiBase}/impersonation`).catch(() => undefined),
 );
 const userItems = computed(() => impersonation.value?.users ?? []);

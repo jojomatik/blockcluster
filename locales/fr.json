@@ -8,7 +8,17 @@
         "fr": "Français"
       },
       "navigation": {
-        "logout": "Se déconnecter"
+        "database": {
+          "title": "Base de données"
+        },
+        "home": {
+          "title": "Accueil"
+        },
+        "users": {
+          "title": "Utilisateurs"
+        }
+      },
+      "logout": "Se déconnecter"
     },
     "footer": {
       "notice": {

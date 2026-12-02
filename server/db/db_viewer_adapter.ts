@@ -19,8 +19,8 @@ export default {
   async listImpersonationUsers(event) {
     const admin = await requireAdmin(event);
     return (await listUsers(toDbContext(admin))).map((user) => ({
-      title: `${user.username} (${user.role})`,
-      value: user.id,
+      id: user.id,
+      label: `${user.username} (${user.role})`,
     }));
   },
 } satisfies DbViewerAdapter;

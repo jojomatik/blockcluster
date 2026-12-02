@@ -20,8 +20,10 @@ export interface DbViewerUser {
 }
 
 export interface DbImpersonationUser {
-  value: string;
-  title: string;
+  /** The user id passed to `impersonate`. */
+  id: string;
+  /** The text shown to admins when choosing a user. */
+  label: string;
 }
 
 /**

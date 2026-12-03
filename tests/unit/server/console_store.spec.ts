@@ -60,7 +60,9 @@ describe("console history", () => {
 
     await initializeConfigStore(dir);
     expect((await getServerConfig("existing")).autostart).toBe(true);
-    queueConsoleMessages("existing", [new Message(MessageType.Default, "line")]);
+    queueConsoleMessages("existing", [
+      new Message(MessageType.Default, "line"),
+    ]);
     await flushConsoleMessages();
     expect((await getConsoleMessages("existing"))[0]?.text).toBe("line");
   }, 15000);

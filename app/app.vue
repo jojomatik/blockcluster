@@ -143,6 +143,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <v-main>
       <NuxtPage />
     </v-main>
+    <c-snackbar-manager ref="snackbarManager" />
     <v-footer class="footer" color="transparent">
       <v-col>
         <v-row class="justify-center">
@@ -191,6 +192,7 @@ import {
 } from "@mdi/js";
 import GitHubVersionLink from "@/components/GitHubVersionLink.vue";
 import { getVersion } from "#shared/version";
+import { snackbarKey, type SnackbarMessage } from "@/composables/useSnackbar";
 
 /**
  * The link to the GitHub repository.
@@ -206,6 +208,13 @@ const { mdAndUp } = useDisplay();
  * Whether the navigation drawer is expanded (desktop) or shown (mobile).
  */
 const drawer = ref(mdAndUp.value);
+
+const snackbarManager = ref<{
+  addSnackbar: (data: SnackbarMessage) => void;
+} | null>(null);
+provide(snackbarKey, (data: SnackbarMessage) =>
+  snackbarManager.value?.addSnackbar(data),
+);
 
 async function logout() {
   await auth.logout();

@@ -134,7 +134,9 @@ describe("server interaction components", () => {
       props: { server, detailed: true },
     });
     await flushPromises();
-    const switches = wrapper.findAllComponents({ name: "VSwitch" });
+    const switches = wrapper
+      .findAllComponents({ name: "CSettingsItem" })
+      .filter((item) => item.props("type") === "switch");
     await switches[0]!.vm.$emit("update:modelValue", true);
     await switches[1]!.vm.$emit("update:modelValue", true);
     await flushPromises();
@@ -160,7 +162,8 @@ describe("server interaction components", () => {
     });
     await flushPromises();
     await wrapper
-      .findAllComponents({ name: "VSwitch" })[0]!
+      .findAllComponents({ name: "CSettingsItem" })
+      .find((item) => item.props("type") === "switch")!
       .vm.$emit("update:modelValue", true);
     await flushPromises();
     expect(server.autostart).toBe(false);

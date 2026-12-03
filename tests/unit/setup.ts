@@ -62,6 +62,27 @@ const vuetifyBehaviorStubs = {
     props: ["alt", "src"],
     template: `<img :alt="alt" :src="src" />`,
   },
+  CCardDialog: {
+    name: "CCardDialog",
+    props: ["modelValue"],
+    template: `<div><slot name="activator" :props="{}" /><slot /><slot name="actions" /></div>`,
+  },
+  CCard: {
+    name: "CCard",
+    template: `<div><slot /><slot name="content-full-width" /><slot name="actions" /></div>`,
+  },
+  CSettingsItem: {
+    name: "CSettingsItem",
+    props: ["type", "label", "modelValue", "disabled"],
+    emits: ["update:modelValue"],
+    template: `<div><slot /><slot name="append" /></div>`,
+  },
+  CPasswordInput: {
+    name: "CPasswordInput",
+    props: ["modelValue"],
+    emits: ["update:modelValue"],
+    template: `<input type="password" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
+  },
   VForm: {
     name: "VForm",
     props: ["modelValue"],
@@ -71,11 +92,11 @@ const vuetifyBehaviorStubs = {
 };
 for (const [name, stub] of Object.entries(vuetifyBehaviorStubs)) {
   const kebabName = name
-    .replace(/^V/, "")
+    .replace(/^[VC](?=[A-Z])/, "")
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
     .toLowerCase();
   vuetifyStubs[name] = stub;
-  vuetifyStubs[`v-${kebabName}`] = stub;
+  vuetifyStubs[`${name.startsWith("C") ? "c" : "v"}-${kebabName}`] = stub;
 }
 
 config.global.plugins = [

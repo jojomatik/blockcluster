@@ -430,6 +430,45 @@ describe("backend Server", () => {
     },
   );
 
+  it("buffers stderr across chunks and flushes the last partial line", async () => {
+    const server = new Server({ _name: "survival", _javaPath: "/java" });
+    const stderr = new PassThrough();
+    const readdir = vi
+      .spyOn(fs, "readdirSync")
+      .mockReturnValue(["paper.jar"] as never);
+    const command = vi.mocked(commandExists).mockReturnValue(false);
+    const spawn = vi.spyOn(childProcess, "spawn").mockReturnValue({
+      stdout: { on: vi.fn(), setEncoding: vi.fn() },
+      stderr,
+    } as never);
+    syncBuiltinESMExports();
+    try {
+      await server.start();
+      const bytes = Buffer.from("π error\nlast");
+      stderr.write(bytes.subarray(0, 1));
+      stderr.write(bytes.subarray(1, 4));
+      stderr.write(bytes.subarray(4));
+      expect(server.getRecentMessages().map(({ text }) => text)).toEqual([
+        "π error",
+      ]);
+      const ended = new Promise<void>((resolve) => stderr.once("end", resolve));
+      stderr.end();
+      await ended;
+      expect(
+        server.getRecentMessages().map(({ text, type }) => [text, type]),
+      ).toEqual([
+        ["π error", 1],
+        ["last", 1],
+      ]);
+    } finally {
+      stderr.destroy();
+      readdir.mockRestore();
+      command.mockRestore();
+      spawn.mockRestore();
+      syncBuiltinESMExports();
+    }
+  });
+
   it("records zero usage when no child process is running and caps history at 60", async () => {
     const server = new Server({ _name: "idle" });
 

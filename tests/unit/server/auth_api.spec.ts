@@ -88,6 +88,7 @@ beforeAll(async () => {
     api,
     dbTables,
     dbTable,
+    messages,
   ] = await Promise.all([
     import("../../../server/middleware/auth"),
     import("../../../server/api/auth/status.get"),
@@ -103,6 +104,7 @@ beforeAll(async () => {
     import("../../../server/utils/api"),
     import("../../../modules/db-viewer/src/runtime/server/api/tables.get"),
     import("../../../modules/db-viewer/src/runtime/server/api/table.get"),
+    import("../../../server/api/servers/[name]/messages.get"),
   ]);
   const app = createApp();
   app.use(middleware.default);
@@ -121,6 +123,7 @@ beforeAll(async () => {
   router.patch("/api/users/:id", userPatch.default);
   router.delete("/api/users/:id", userDelete.default);
   router.put("/api/users/:id/server-roles", serverRolesPut.default);
+  router.get("/api/servers/:name/messages", messages.default);
   for (const role of ["viewer", "operator", "manager"] as const)
     router.get(
       `/api/servers/:name/${role}`,
@@ -318,6 +321,18 @@ describe("authentication flow", () => {
     await expectStatus("/api/servers/survival/manager", 403);
     await expectStatus("/api/servers/creative/viewer", 404);
     await expectStatus("/api/servers/unknown/viewer", 404);
+    const { queueConsoleMessages } =
+      await import("../../../server/db/console_store");
+    const { default: Message } = await import("#shared/components/message");
+    queueConsoleMessages("survival", [
+      new Message(undefined, "persisted line"),
+    ]);
+    expect(
+      await request("GET", "/api/servers/survival/messages", {
+        cookie: userCookie,
+      }),
+    ).toMatchObject({ status: 200, body: [{ _text: "persisted line" }] });
+    await expectStatus("/api/servers/creative/messages", 404);
     expect(
       (
         await request("GET", "/api/servers/creative/manager", {

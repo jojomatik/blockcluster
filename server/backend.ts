@@ -33,6 +33,7 @@ import pidusage from "pidusage";
 import ResourceUsage from "#shared/components/resource_usage";
 import { attachSocketAuth, refreshSocketAccess } from "./utils/socket_auth";
 import { deleteExpiredSessions } from "./db/auth_store";
+import { flushConsoleMessages } from "./db/console_store";
 import {
   closeConfigStore,
   getServerConfig,
@@ -290,7 +291,13 @@ export async function startBackend(): Promise<void> {
 export async function stopBackend(): Promise<void> {
   await Promise.all(
     servers.map((server) => {
-      if (server.status === ServerStatus.Started) return server.stop();
+      if (
+        server.status === ServerStatus.Started ||
+        server.status === ServerStatus.Starting ||
+        server.status === ServerStatus.Stopping ||
+        server.status === ServerStatus.Paused
+      )
+        return server.stop();
       return;
     }),
   );
@@ -299,6 +306,7 @@ export async function stopBackend(): Promise<void> {
   watchedFiles.length = 0;
   clearInterval(usageInterval);
   if (io.engine) await io.close();
+  await flushConsoleMessages();
   await closeConfigStore();
   console.log("Websocket stopped.");
 }

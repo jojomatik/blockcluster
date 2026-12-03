@@ -57,6 +57,9 @@ vi.mock("../../../server/components/java_runtime", () => ({
   __esModule: true,
   getJavaRuntimes: serverMocks.mockGetJavaRuntimes,
 }));
+vi.mock("../../../server/db/console_store", () => ({
+  queueConsoleMessages: vi.fn(),
+}));
 
 describe("backend Server", () => {
   afterAll(() =>
@@ -350,7 +353,7 @@ describe("backend Server", () => {
     const command = vi.mocked(commandExists).mockReturnValue(false);
     const spawn = vi.spyOn(childProcess, "spawn").mockReturnValue({
       stdout: { on: vi.fn(), setEncoding: vi.fn() },
-      stderr: { on: vi.fn() },
+      stderr: { on: vi.fn(), setEncoding: vi.fn() },
     } as never);
     syncBuiltinESMExports();
     const ping = vi.spyOn(mc, "ping").mockResolvedValue({} as never);
@@ -384,7 +387,7 @@ describe("backend Server", () => {
       const command = vi.mocked(commandExists).mockReturnValue(false);
       const spawn = vi.spyOn(childProcess, "spawn").mockReturnValue({
         stdout,
-        stderr: { on: vi.fn() },
+        stderr: { on: vi.fn(), setEncoding: vi.fn() },
       } as never);
       syncBuiltinESMExports();
       const eulaText =

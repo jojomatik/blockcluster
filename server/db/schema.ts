@@ -1,5 +1,7 @@
 import {
   boolean,
+  bigint,
+  bigserial,
   doublePrecision,
   integer,
   index,
@@ -67,6 +69,21 @@ export const legacyConfigImportState = pgTable("legacy_config_import_state", {
 export const legacyConfigCleanup = pgTable("legacy_config_cleanup", {
   filePath: text("file_path").primaryKey(),
 });
+
+export const consoleMessages = pgTable(
+  "console_messages",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    serverName: text("server_name").notNull(),
+    uuid: text("uuid").notNull(),
+    timestamp: bigint("timestamp", { mode: "number" }).notNull(),
+    type: integer("type").notNull(),
+    text: text("text").notNull(),
+  },
+  (table) => [
+    index("console_messages_server_id_idx").on(table.serverName, table.id),
+  ],
+).enableRLS();
 
 export const users = authSchema.table(
   "users",

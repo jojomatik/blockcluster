@@ -94,7 +94,7 @@ export async function createFirstAdmin(
   passwordHash: string,
 ): Promise<void> {
   await requireDatabase().transaction(async (transaction) => {
-    await transaction.execute(sql`lock table auth.users in exclusive mode`);
+    await transaction.execute(sql`lock table auth."user" in exclusive mode`);
     const [row] = await transaction
       .select({ count: sql<number>`count(*)::int` })
       .from(users);

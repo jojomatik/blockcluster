@@ -22,7 +22,7 @@ vi.mock("nitropack/runtime", () => ({
     public: { dbViewer: true },
     dbViewer: {
       schemas: ["public", "auth"],
-      restrictedTables: ["auth.*", "server_roles"],
+      restrictedTables: ["auth.*", "server_role"],
       maxItemsPerPage: 100,
       defaultItemsPerPage: 25,
     },
@@ -376,23 +376,23 @@ describe("authentication flow", () => {
     const tables = async (cookie: string) =>
       (await request("GET", "/api/db/tables", { cookie }))
         .body as unknown as string[];
-    expect(await tables(adminCookie)).toContain("auth.users");
-    expect(await tables(adminCookie)).toContain("auth.sessions");
-    expect(await tables(adminCookie)).toContain("server_roles");
-    expect(await tables(userCookie)).not.toContain("auth.users");
-    expect(await tables(userCookie)).not.toContain("auth.sessions");
-    expect(await tables(userCookie)).not.toContain("server_roles");
-    expect(await tables(userCookie)).toContain("server_configs");
+    expect(await tables(adminCookie)).toContain("auth.user");
+    expect(await tables(adminCookie)).toContain("auth.session");
+    expect(await tables(adminCookie)).toContain("server_role");
+    expect(await tables(userCookie)).not.toContain("auth.user");
+    expect(await tables(userCookie)).not.toContain("auth.session");
+    expect(await tables(userCookie)).not.toContain("server_role");
+    expect(await tables(userCookie)).toContain("server");
     expect(
-      (await request("GET", "/api/db/auth.users", { cookie: userCookie }))
+      (await request("GET", "/api/db/auth.user", { cookie: userCookie }))
         .status,
     ).toBe(404);
     expect(
-      (await request("GET", "/api/db/auth.users", { cookie: adminCookie }))
+      (await request("GET", "/api/db/auth.user", { cookie: adminCookie }))
         .status,
     ).toBe(200);
     expect(
-      (await request("GET", "/api/db/auth.sessions", { cookie: userCookie }))
+      (await request("GET", "/api/db/auth.session", { cookie: userCookie }))
         .status,
     ).toBe(404);
   });

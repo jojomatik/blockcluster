@@ -30,42 +30,61 @@ afterEach(async () => {
 });
 
 describe("console history", () => {
-  it("adds console history to an existing beta database without losing server settings", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-console-"));
-    const oldMigrations = fs.mkdtempSync(
-      path.join(os.tmpdir(), "blockcluster-migrations-"),
-    );
-    paths.push(dir, oldMigrations);
-    const source = path.resolve(process.cwd(), "drizzle");
-    const journal = JSON.parse(
-      fs.readFileSync(path.join(source, "meta/_journal.json"), "utf8"),
-    ) as { entries: Array<{ tag: string }> };
-    const entries = journal.entries.slice(0, 4);
-    fs.mkdirSync(path.join(oldMigrations, "meta"));
-    for (const { tag } of entries)
-      fs.copyFileSync(
-        path.join(source, `${tag}.sql`),
-        path.join(oldMigrations, `${tag}.sql`),
+  it.each([4, 5])(
+    "adds history to a beta database with %i migrations without losing server settings",
+    async (migrationCount) => {
+      const dir = fs.mkdtempSync(
+        path.join(os.tmpdir(), "blockcluster-console-"),
       );
-    fs.writeFileSync(
-      path.join(oldMigrations, "meta/_journal.json"),
-      JSON.stringify({ ...journal, entries }),
-    );
-    const client = new PGlite(path.join(dir, "blockcluster.db"));
-    await runMigrations(client, oldMigrations);
-    await client.query(
-      `INSERT INTO "server" (server_name, autostart) VALUES ('existing', true)`,
-    );
-    await client.close();
+      const oldMigrations = fs.mkdtempSync(
+        path.join(os.tmpdir(), "blockcluster-migrations-"),
+      );
+      paths.push(dir, oldMigrations);
+      const source = path.resolve(process.cwd(), "drizzle");
+      const journal = JSON.parse(
+        fs.readFileSync(path.join(source, "meta/_journal.json"), "utf8"),
+      ) as { entries: Array<{ tag: string }> };
+      const entries = journal.entries.slice(0, migrationCount);
+      fs.mkdirSync(path.join(oldMigrations, "meta"));
+      for (const { tag } of entries)
+        fs.copyFileSync(
+          path.join(source, `${tag}.sql`),
+          path.join(oldMigrations, `${tag}.sql`),
+        );
+      fs.writeFileSync(
+        path.join(oldMigrations, "meta/_journal.json"),
+        JSON.stringify({ ...journal, entries }),
+      );
+      const client = new PGlite(path.join(dir, "blockcluster.db"));
+      await runMigrations(client, oldMigrations);
+      await client.query(
+        `INSERT INTO "server" (server_name, autostart) VALUES ('existing', true)`,
+      );
+      const originalId =
+        migrationCount === 5
+          ? (
+              await client.query<{ id: string }>(
+                `SELECT id FROM "server" WHERE server_name = 'existing'`,
+              )
+            ).rows[0]?.id
+          : undefined;
+      await client.close();
 
-    await initializeConfigStore(dir);
-    expect((await getServerConfig("existing")).autostart).toBe(true);
-    queueConsoleMessages("existing", [
-      new Message(MessageType.Default, "line"),
-    ]);
-    await flushConsoleMessages();
-    expect((await getConsoleMessages("existing"))[0]?.text).toBe("line");
-  }, 15000);
+      await initializeConfigStore(dir);
+      expect((await getServerConfig("existing")).autostart).toBe(true);
+      queueConsoleMessages("existing", [
+        new Message(MessageType.Default, "line"),
+      ]);
+      await flushConsoleMessages();
+      expect((await getConsoleMessages("existing"))[0]?.text).toBe("line");
+      const updated = await requireClient().query<{ id: string }>(
+        `SELECT id FROM "server" WHERE server_name = 'existing'`,
+      );
+      expect(updated.rows[0]?.id).toBeTruthy();
+      if (originalId) expect(updated.rows[0]?.id).toBe(originalId);
+    },
+    15000,
+  );
 
   it("persists the latest 10,000 lines per server in arrival order across restarts", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-console-"));

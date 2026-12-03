@@ -62,7 +62,7 @@ export default defineNuxtConfig({
   dbViewer: {
     adapter: "~~/server/db/db_viewer_adapter",
     schemas: ["public", "auth"],
-    restrictedTables: ["auth.*", "server_roles"],
+    restrictedTables: ["auth.*", "server_role"],
   },
   runtimeConfig: {
     public: {

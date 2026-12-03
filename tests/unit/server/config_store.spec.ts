@@ -239,7 +239,7 @@ describe("db viewer impersonation", () => {
     );
     const options = { page: 1, itemsPerPage: 10 };
     const readUsers = (userId?: string) =>
-      getTablePage(requireClient(), "auth.users", {
+      getTablePage(requireClient(), "auth.user", {
         ...options,
         schemas: ["public", "auth"],
         impersonate: userId
@@ -270,7 +270,7 @@ describe("migration runner", () => {
     );
 
     const hasMissingSince = await client.query<{ column_name: string }>(
-      "SELECT column_name FROM information_schema.columns WHERE table_name = 'server_configs' AND column_name = 'missing_since'",
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'server' AND column_name = 'missing_since'",
     );
     expect(hasMissingSince.rows).toHaveLength(1);
 

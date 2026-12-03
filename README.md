@@ -51,7 +51,7 @@ There is no password reset flow yet. Admins can reset the password of other user
 - `operator`: additionally start, stop, restart, pause and use the console.
 - `manager`: additionally change settings, flags and the executable.
 
-Sessions are stored as hashes in the database and sent as an HttpOnly cookie. Postgres row level security protects the `users`, `sessions` and `server_roles` tables for authenticated requests (data visibility). Actions of the server process (e.g. starting a server) are checked in the application.
+Sessions are stored as hashes in the database and sent as an HttpOnly cookie. Postgres row level security protects the `user`, `session` and `server_role` tables for authenticated requests (data visibility). Actions of the server process (e.g. starting a server) are checked in the application.
 
 ## Setup 
 ### Setup with docker (recommended)

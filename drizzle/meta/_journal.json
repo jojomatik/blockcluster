@@ -26,8 +26,15 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1796292921085,
-      "tag": "0003_lazy_marvel_apes",
+      "when": 1796247503408,
+      "tag": "0003_singular_table_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796304659608,
+      "tag": "0004_narrow_adam_destine",
       "breakpoints": true
     }
   ]

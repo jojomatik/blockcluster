@@ -1,80 +1,9 @@
 {
-  "id": "f1f3742f-6af7-4f06-ab22-dd0ce380ae64",
+  "id": "cc81a778-d323-49b8-a6a4-fa0ae2db9939",
   "prevId": "ab6bbd7e-15fb-496d-8029-3a19268740b0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.console_messages": {
-      "name": "console_messages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigserial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "server_name": {
-          "name": "server_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "uuid": {
-          "name": "uuid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "timestamp": {
-          "name": "timestamp",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "console_messages_server_id_idx": {
-          "name": "console_messages_server_id_idx",
-          "columns": [
-            {
-              "expression": "server_name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.legacy_config_cleanup": {
       "name": "legacy_config_cleanup",
       "schema": "",
@@ -120,8 +49,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.server_configs": {
-      "name": "server_configs",
+    "public.server": {
+      "name": "server",
       "schema": "",
       "columns": {
         "server_name": {
@@ -196,21 +125,21 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
-        "server_configs_select": {
-          "name": "server_configs_select",
+        "server_select": {
+          "name": "server_select",
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": [
             "blockcluster_app"
           ],
-          "using": "auth.is_admin() OR EXISTS (\n        SELECT 1 FROM \"server_roles\"\n        WHERE \"server_roles\".\"server_name\" = \"server_configs\".\"server_name\"\n          AND \"server_roles\".\"user_id\" = auth.uid()\n      )"
+          "using": "auth.is_admin() OR EXISTS (\n        SELECT 1 FROM \"server_role\"\n        WHERE \"server_role\".\"server_name\" = \"server\".\"server_name\"\n          AND \"server_role\".\"user_id\" = auth.uid()\n      )"
         }
       },
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.server_roles": {
-      "name": "server_roles",
+    "public.server_role": {
+      "name": "server_role",
       "schema": "",
       "columns": {
         "user_id": {
@@ -234,10 +163,10 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "server_roles_user_id_users_id_fk": {
-          "name": "server_roles_user_id_users_id_fk",
-          "tableFrom": "server_roles",
-          "tableTo": "users",
+        "server_role_user_id_user_id_fk": {
+          "name": "server_role_user_id_user_id_fk",
+          "tableFrom": "server_role",
+          "tableTo": "user",
           "schemaTo": "auth",
           "columnsFrom": [
             "user_id"
@@ -250,8 +179,8 @@
         }
       },
       "compositePrimaryKeys": {
-        "server_roles_user_id_server_name_pk": {
-          "name": "server_roles_user_id_server_name_pk",
+        "server_role_user_id_server_name_pk": {
+          "name": "server_role_user_id_server_name_pk",
           "columns": [
             "user_id",
             "server_name"
@@ -260,17 +189,17 @@
       },
       "uniqueConstraints": {},
       "policies": {
-        "server_roles_select": {
-          "name": "server_roles_select",
+        "server_role_select": {
+          "name": "server_role_select",
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": [
             "blockcluster_app"
           ],
-          "using": "\"server_roles\".\"user_id\" = auth.uid() OR auth.is_admin()"
+          "using": "\"server_role\".\"user_id\" = auth.uid() OR auth.is_admin()"
         },
-        "server_roles_admin_write": {
-          "name": "server_roles_admin_write",
+        "server_role_admin_write": {
+          "name": "server_role_admin_write",
           "as": "PERMISSIVE",
           "for": "ALL",
           "to": [
@@ -283,8 +212,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "auth.sessions": {
-      "name": "sessions",
+    "auth.session": {
+      "name": "session",
       "schema": "auth",
       "columns": {
         "token_hash": {
@@ -314,8 +243,8 @@
         }
       },
       "indexes": {
-        "sessions_user_id_idx": {
-          "name": "sessions_user_id_idx",
+        "session_user_id_idx": {
+          "name": "session_user_id_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -331,10 +260,10 @@
         }
       },
       "foreignKeys": {
-        "sessions_user_id_users_id_fk": {
-          "name": "sessions_user_id_users_id_fk",
-          "tableFrom": "sessions",
-          "tableTo": "users",
+        "session_user_id_user_id_fk": {
+          "name": "session_user_id_user_id_fk",
+          "tableFrom": "session",
+          "tableTo": "user",
           "schemaTo": "auth",
           "columnsFrom": [
             "user_id"
@@ -349,22 +278,22 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
-        "sessions_owner_or_admin": {
-          "name": "sessions_owner_or_admin",
+        "session_owner_or_admin": {
+          "name": "session_owner_or_admin",
           "as": "PERMISSIVE",
           "for": "ALL",
           "to": [
             "blockcluster_app"
           ],
-          "using": "\"auth\".\"sessions\".\"user_id\" = auth.uid() OR auth.is_admin()",
-          "withCheck": "\"auth\".\"sessions\".\"user_id\" = auth.uid() OR auth.is_admin()"
+          "using": "\"auth\".\"session\".\"user_id\" = auth.uid() OR auth.is_admin()",
+          "withCheck": "\"auth\".\"session\".\"user_id\" = auth.uid() OR auth.is_admin()"
         }
       },
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "auth.users": {
-      "name": "users",
+    "auth.user": {
+      "name": "user",
       "schema": "auth",
       "columns": {
         "id": {
@@ -408,8 +337,8 @@
         }
       },
       "indexes": {
-        "users_username_lower_idx": {
-          "name": "users_username_lower_idx",
+        "user_username_lower_idx": {
+          "name": "user_username_lower_idx",
           "columns": [
             {
               "expression": "lower(\"username\")",
@@ -428,17 +357,17 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
-        "users_select": {
-          "name": "users_select",
+        "user_select": {
+          "name": "user_select",
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": [
             "blockcluster_app"
           ],
-          "using": "\"auth\".\"users\".\"id\" = auth.uid() OR auth.is_admin()"
+          "using": "\"auth\".\"user\".\"id\" = auth.uid() OR auth.is_admin()"
         },
-        "users_admin_write": {
-          "name": "users_admin_write",
+        "user_admin_write": {
+          "name": "user_admin_write",
           "as": "PERMISSIVE",
           "for": "ALL",
           "to": [

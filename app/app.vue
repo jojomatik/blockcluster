@@ -18,35 +18,60 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 <template>
   <v-app>
-    <v-app-bar scroll-behavior="hide" color="primary" class="text-secondary">
-      <div class="d-flex align-center">
-        <v-chip
-          variant="flat"
-          theme="light"
-          color="primary"
-          style="height: 40px; padding: 0"
-          class="ml-4 mr-2 rounded-pill"
-        >
-          <img alt="blockcluster Icon" src="/icon.svg" width="40" height="40" />
-        </v-chip>
-        <v-app-bar-title style="letter-spacing: 1px">
-          <h3>blockcluster</h3>
-        </v-app-bar-title>
-      </div>
+    <c-navigation-drawer v-model="drawer">
+      <template #branding>
+        <div class="d-flex align-center pa-3">
+          <v-chip
+            variant="flat"
+            theme="light"
+            color="primary"
+            style="height: 40px; padding: 0"
+            class="rounded-pill flex-shrink-0"
+          >
+            <img
+              alt="blockcluster Icon"
+              src="/icon.svg"
+              width="40"
+              height="40"
+            />
+          </v-chip>
+          <h3 class="ml-3" style="letter-spacing: 1px">blockcluster</h3>
+        </div>
+      </template>
+      <c-navigation-item
+        :label="t('gui.appbar.navigation.home.title')"
+        :icon="mdiHomeOutline"
+        :active-icon="mdiHome"
+        to="/"
+      />
+      <c-navigation-item
+        v-if="auth.isAdmin.value"
+        :label="t('gui.appbar.navigation.users.title')"
+        :icon="mdiAccountGroupOutline"
+        :active-icon="mdiAccountGroup"
+        to="/users"
+      />
+      <c-navigation-item
+        :label="t('gui.appbar.navigation.about.title')"
+        :icon="mdiInformationOutline"
+        :active-icon="mdiInformation"
+        to="/about"
+      />
+      <c-navigation-item
+        v-if="config.public.dbViewer"
+        :label="t('gui.appbar.navigation.database.title')"
+        :icon="mdiDatabaseOutline"
+        :active-icon="mdiDatabase"
+        :to="config.public.dbViewerOptions.route"
+      />
+    </c-navigation-drawer>
 
-      <v-tabs color="secondary" class="ml-4">
-        <v-tab to="/">{{ t("gui.appbar.navigation.home.title") }}</v-tab>
-        <v-tab v-if="auth.isAdmin.value" to="/users">
-          {{ t("gui.appbar.navigation.users.title") }}
-        </v-tab>
-        <v-tab to="/about">{{ t("gui.appbar.navigation.about.title") }}</v-tab>
-        <v-tab
-          v-if="config.public.dbViewer"
-          :to="config.public.dbViewerOptions.route"
-        >
-          {{ t("gui.appbar.navigation.database.title") }}
-        </v-tab>
-      </v-tabs>
+    <v-app-bar scroll-behavior="hide" color="primary" class="text-secondary">
+      <v-app-bar-nav-icon
+        :icon="mdiMenu"
+        color="secondary"
+        @click="drawer = !drawer"
+      />
 
       <div class="d-flex align-center ml-auto">
         <v-switch
@@ -150,7 +175,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 </template>
 
 <script setup lang="ts">
-import { mdiAccountCircle, mdiGithub, mdiTranslate } from "@mdi/js";
+import {
+  mdiAccountCircle,
+  mdiAccountGroup,
+  mdiAccountGroupOutline,
+  mdiDatabase,
+  mdiDatabaseOutline,
+  mdiGithub,
+  mdiHome,
+  mdiHomeOutline,
+  mdiInformation,
+  mdiInformationOutline,
+  mdiMenu,
+  mdiTranslate,
+} from "@mdi/js";
 import GitHubVersionLink from "@/components/GitHubVersionLink.vue";
 import { getVersion } from "#shared/version";
 
@@ -162,6 +200,12 @@ const GIT_ROOT = "https://github.com/jojomatik/blockcluster";
 const { t, te, locale, availableLocales, setLocale } = useI18n();
 const theme = useTheme();
 const auth = useAuth();
+const { mdAndUp } = useDisplay();
+
+/**
+ * Whether the navigation drawer is expanded (desktop) or shown (mobile).
+ */
+const drawer = ref(mdAndUp.value);
 
 async function logout() {
   await auth.logout();

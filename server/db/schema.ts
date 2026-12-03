@@ -27,7 +27,7 @@ const uid = sql`auth.uid()`;
 const isAdmin = sql`auth.is_admin()`;
 
 export const serverConfigs = pgTable(
-  "server_configs",
+  "server",
   {
     serverName: text("server_name").primaryKey(),
     creationPort: integer("creation_port"),
@@ -47,7 +47,7 @@ export const serverConfigs = pgTable(
       .defaultNow(),
   },
   (table) => [
-    pgPolicy("server_configs_select", {
+    pgPolicy("server_select", {
       for: "select",
       to: appRole,
       using: sql`${isAdmin} OR EXISTS (
@@ -69,7 +69,7 @@ export const legacyConfigCleanup = pgTable("legacy_config_cleanup", {
 });
 
 export const users = authSchema.table(
-  "users",
+  "user",
   {
     id: text("id").primaryKey(),
     username: text("username").notNull(),
@@ -83,13 +83,13 @@ export const users = authSchema.table(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("users_username_lower_idx").on(sql`lower(${table.username})`),
-    pgPolicy("users_select", {
+    uniqueIndex("user_username_lower_idx").on(sql`lower(${table.username})`),
+    pgPolicy("user_select", {
       for: "select",
       to: appRole,
       using: sql`${table.id} = ${uid} OR ${isAdmin}`,
     }),
-    pgPolicy("users_admin_write", {
+    pgPolicy("user_admin_write", {
       for: "all",
       to: appRole,
       using: isAdmin,
@@ -99,7 +99,7 @@ export const users = authSchema.table(
 );
 
 export const sessions = authSchema.table(
-  "sessions",
+  "session",
   {
     tokenHash: text("token_hash").primaryKey(),
     userId: text("user_id")
@@ -111,8 +111,8 @@ export const sessions = authSchema.table(
       .defaultNow(),
   },
   (table) => [
-    index("sessions_user_id_idx").on(table.userId),
-    pgPolicy("sessions_owner_or_admin", {
+    index("session_user_id_idx").on(table.userId),
+    pgPolicy("session_owner_or_admin", {
       for: "all",
       to: appRole,
       using: sql`${table.userId} = ${uid} OR ${isAdmin}`,
@@ -122,7 +122,7 @@ export const sessions = authSchema.table(
 );
 
 export const serverRoles = pgTable(
-  "server_roles",
+  "server_role",
   {
     userId: text("user_id")
       .notNull()
@@ -132,12 +132,12 @@ export const serverRoles = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.serverName] }),
-    pgPolicy("server_roles_select", {
+    pgPolicy("server_role_select", {
       for: "select",
       to: appRole,
       using: sql`${table.userId} = ${uid} OR ${isAdmin}`,
     }),
-    pgPolicy("server_roles_admin_write", {
+    pgPolicy("server_role_admin_write", {
       for: "all",
       to: appRole,
       using: isAdmin,

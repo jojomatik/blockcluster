@@ -187,9 +187,7 @@ describe("row level security", () => {
 
   it("exposes auth.uid() and limits server configs to linked servers", async () => {
     await setServerRoles(admin, "alice", { a: "viewer" });
-    await requireDatabase()
-      .insert(serverConfigs)
-      .values([{ serverName: "a" }, { serverName: "b" }]);
+    await requireDatabase().insert(serverConfigs).values({ serverName: "b" });
     const names = (ctx: typeof alice) =>
       withContext(ctx, async (tx) =>
         (await tx.select().from(serverConfigs)).map((row) => row.serverName),
@@ -283,8 +281,9 @@ describe("migration of existing instances", () => {
         VALUES ('admin', 'Admin', 'hash', 'admin'), ('alice', 'Alice', 'hash', 'user');
       INSERT INTO public.sessions (token_hash, user_id, expires_at)
         VALUES ('alice-token', 'alice', '2099-01-01');
+      INSERT INTO public.server_configs (server_name) VALUES ('survival');
       INSERT INTO public.server_roles (user_id, server_name, role)
-        VALUES ('alice', 'survival', 'viewer');
+        VALUES ('alice', 'survival', 'viewer'), ('alice', 'orphan', 'viewer');
     `);
     await client.close();
 

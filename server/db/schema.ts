@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -29,7 +30,8 @@ const isAdmin = sql`auth.is_admin()`;
 export const serverConfigs = pgTable(
   "server",
   {
-    serverName: text("server_name").primaryKey(),
+    id: uuid("id").primaryKey().defaultRandom(),
+    serverName: text("server_name").notNull().unique(),
     creationPort: integer("creation_port"),
     missingSince: timestamp("missing_since", { withTimezone: true }),
     flags: jsonb("flags").$type<string[]>().notNull().default([]),
@@ -52,7 +54,7 @@ export const serverConfigs = pgTable(
       to: appRole,
       using: sql`${isAdmin} OR EXISTS (
         SELECT 1 FROM ${serverRoles}
-        WHERE ${serverRoles.serverName} = ${table.serverName}
+        WHERE ${serverRoles.serverId} = ${table.id}
           AND ${serverRoles.userId} = ${uid}
       )`,
     }),
@@ -127,11 +129,13 @@ export const serverRoles = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    serverName: text("server_name").notNull(),
+    serverId: uuid("server_id")
+      .notNull()
+      .references(() => serverConfigs.id, { onDelete: "cascade" }),
     role: text("role").$type<"viewer" | "operator" | "manager">().notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.userId, table.serverName] }),
+    primaryKey({ columns: [table.userId, table.serverId] }),
     pgPolicy("server_role_select", {
       for: "select",
       to: appRole,

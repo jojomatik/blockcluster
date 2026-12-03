@@ -5,7 +5,7 @@ import {
   getValidatedRouterParams,
 } from "h3";
 import { z } from "zod";
-import { getTablePage } from "../utils/query";
+import { DbTablePermissionError, getTablePage } from "../utils/query";
 import { getAdapter, getViewerConfig, requireViewer } from "../utils/viewer";
 
 const paramsSchema = z.object({ table: z.string().min(1) });
@@ -36,14 +36,22 @@ export default defineEventHandler(async (event) => {
   // Non-admins always read as themselves, so row level security applies if the adapter supports it.
   const userId = user.isAdmin ? impersonate : user.id;
   const impersonateAs = adapter.impersonate?.bind(adapter);
-  const page = await getTablePage(adapter.getClient(), table, {
-    ...options,
-    schemas,
-    restrictedTables,
-    hideRestricted: !user.isAdmin,
-    impersonate:
-      userId && impersonateAs ? (tx) => impersonateAs(tx, userId) : undefined,
-  });
+  let page;
+  try {
+    page = await getTablePage(adapter.getClient(), table, {
+      ...options,
+      schemas,
+      restrictedTables,
+      hideRestricted: !user.isAdmin,
+      impersonate:
+        userId && impersonateAs ? (tx) => impersonateAs(tx, userId) : undefined,
+    });
+  } catch (error) {
+    if (error instanceof DbTablePermissionError) {
+      throw createError({ statusCode: 403, statusMessage: "Forbidden" });
+    }
+    throw error;
+  }
   if (!page) {
     throw createError({ statusCode: 404, statusMessage: "Table not found" });
   }

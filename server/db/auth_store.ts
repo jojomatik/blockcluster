@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import type { AuthUser, GlobalRole, ServerRole } from "#shared/components/auth";
 import { requireDatabase } from "./config_store";
-import { serverRoles, sessions, users } from "./schema";
+import { serverConfigs, serverRoles, sessions, users } from "./schema";
 
 /**
  * The identity row level security policies are evaluated for.
@@ -67,8 +67,13 @@ async function loadServerRoles(
   const result = new Map<string, Record<string, ServerRole>>();
   if (userIds.length === 0) return result;
   const rows = await transaction
-    .select()
+    .select({
+      userId: serverRoles.userId,
+      serverName: serverConfigs.serverName,
+      role: serverRoles.role,
+    })
     .from(serverRoles)
+    .innerJoin(serverConfigs, eq(serverConfigs.id, serverRoles.serverId))
     .where(inArray(serverRoles.userId, userIds));
   for (const row of rows) {
     const roles = result.get(row.userId) ?? {};
@@ -289,14 +294,33 @@ export async function setServerRoles(
   userId: string,
   roles: Record<string, ServerRole>,
 ): Promise<void> {
+  const names = Object.keys(roles);
+  // Servers without a persisted config yet need a row to reference; the app role may not insert them.
+  if (context.role === "admin" && names.length > 0)
+    await requireDatabase()
+      .insert(serverConfigs)
+      .values(names.map((serverName) => ({ serverName })))
+      .onConflictDoNothing({ target: serverConfigs.serverName });
   await withContext(context, async (transaction) => {
     await requireUser(transaction, userId);
     await transaction.delete(serverRoles).where(eq(serverRoles.userId, userId));
-    const values = Object.entries(roles).map(([serverName, role]) => ({
-      userId,
-      serverName,
-      role,
-    }));
+    const servers =
+      names.length > 0
+        ? await transaction
+            .select({
+              id: serverConfigs.id,
+              serverName: serverConfigs.serverName,
+            })
+            .from(serverConfigs)
+            .where(inArray(serverConfigs.serverName, names))
+        : [];
+    const idsByName = new Map(servers.map((row) => [row.serverName, row.id]));
+    const values = names.map((serverName) => {
+      const serverId = idsByName.get(serverName);
+      if (!serverId)
+        throw new AuthStoreError("not_found", `Unknown server: ${serverName}`);
+      return { userId, serverId, role: roles[serverName]! };
+    });
     if (values.length > 0) await transaction.insert(serverRoles).values(values);
   });
 }

@@ -321,6 +321,14 @@ describe("authentication flow", () => {
     await expectStatus("/api/servers/survival/manager", 403);
     await expectStatus("/api/servers/creative/viewer", 404);
     await expectStatus("/api/servers/unknown/viewer", 404);
+    expect(
+      (
+        await request("PUT", `/api/users/${userId}/server-roles`, {
+          cookie: adminCookie,
+          body: { roles: { survival: "viewer" } },
+        })
+      ).status,
+    ).toBe(204);
     const { queueConsoleMessages } =
       await import("../../../server/db/console_store");
     const { default: Message } = await import("#shared/components/message");

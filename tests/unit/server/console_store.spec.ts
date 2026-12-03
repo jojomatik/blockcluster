@@ -1,15 +1,18 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Message, { MessageType } from "#shared/components/message";
 import {
   closeConfigStore,
   initializeConfigStore,
+  reconcileServerConfigs,
   requireClient,
+  requireDatabase,
 } from "#server/db/config_store";
 import {
   flushConsoleMessages,
+  deleteConsoleMessages,
   getConsoleMessages,
   queueConsoleMessages,
 } from "#server/db/console_store";
@@ -73,5 +76,50 @@ describe("console history", () => {
         await tx.query("SELECT * FROM console_messages");
       }),
     ).rejects.toThrow();
+  }, 15000);
+
+  it("drains messages queued during an overlapping flush", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-console-"));
+    paths.push(dir);
+    await initializeConfigStore(dir);
+    queueConsoleMessages("server", [new Message(MessageType.Default, "first")]);
+    const first = flushConsoleMessages();
+    queueConsoleMessages("server", [
+      new Message(MessageType.Default, "second"),
+    ]);
+    await Promise.all([first, flushConsoleMessages()]);
+    expect(
+      (await getConsoleMessages("server")).map((message) => message.text),
+    ).toEqual(["first", "second"]);
+  }, 15000);
+
+  it("retries a failed batch even without further output", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-console-"));
+    paths.push(dir);
+    await initializeConfigStore(dir);
+    const transaction = vi.spyOn(requireDatabase(), "transaction");
+    transaction.mockRejectedValueOnce(new Error("temporary failure"));
+    queueConsoleMessages("server", [new Message(MessageType.Default, "retry")]);
+    await expect(flushConsoleMessages()).rejects.toThrow("temporary failure");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(transaction).toHaveBeenCalledTimes(2);
+    transaction.mockRestore();
+    expect((await getConsoleMessages("server"))[0]?.text).toBe("retry");
+  }, 15000);
+
+  it("removes history when an orphan expires or a server is recreated", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blockcluster-console-"));
+    paths.push(dir);
+    await initializeConfigStore(dir);
+    queueConsoleMessages("orphan", [new Message(MessageType.Default, "old")]);
+    queueConsoleMessages("recreated", [
+      new Message(MessageType.Default, "old"),
+    ]);
+    await flushConsoleMessages();
+    await deleteConsoleMessages("recreated");
+    await reconcileServerConfigs([], new Date("2026-11-01T00:00:00Z"));
+    await reconcileServerConfigs([], new Date("2026-11-08T00:00:00Z"));
+    expect(await getConsoleMessages("orphan")).toEqual([]);
+    expect(await getConsoleMessages("recreated")).toEqual([]);
   }, 15000);
 });

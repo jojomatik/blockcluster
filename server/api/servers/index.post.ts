@@ -28,6 +28,7 @@ import {
   createDefaultPersistedServerConfig,
   upsertServerConfig,
 } from "../../db/config_store";
+import { deleteConsoleMessages } from "../../db/console_store";
 const createServerBodySchema = z.object({
   version: z
     .string()
@@ -143,6 +144,7 @@ export default defineEventHandler(async (event) => {
 
     const server = new Server({ _name: name });
     server.port = requestedPort ?? getAvailablePort(servers);
+    await deleteConsoleMessages(name);
     await upsertServerConfig(name, {
       ...createDefaultPersistedServerConfig(),
       creationPort: server.port,

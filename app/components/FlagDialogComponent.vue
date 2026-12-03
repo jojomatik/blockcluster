@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 -->
 
 <template>
-  <c-settings-item label="Flags">
+  <c-settings-item label="Flags" :prepend-icon="mdiFlag">
     <template #append>
       <div class="d-flex flex-row align-center" style="min-width: 320px">
         <v-text-field
@@ -44,6 +44,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 </template>
 
 <script setup lang="ts">
+import { mdiFlag } from "@mdi/js";
 import type Server from "@/lib/components/server";
 
 /**

@@ -73,7 +73,7 @@ const vuetifyBehaviorStubs = {
   },
   CSettingsItem: {
     name: "CSettingsItem",
-    props: ["type", "label", "modelValue", "disabled"],
+    props: ["type", "label", "modelValue", "disabled", "prependIcon"],
     emits: ["update:modelValue"],
     template: `<div><slot /><slot name="append" /></div>`,
   },

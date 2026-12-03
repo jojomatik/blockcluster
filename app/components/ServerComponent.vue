@@ -50,7 +50,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           </v-card-title>
           <v-card-text>
             <v-list class="pa-0" bg-color="transparent">
-              <c-settings-item :label="t('gui.views.server.players.title')">
+              <c-settings-item
+                :label="t('gui.views.server.players.title')"
+                :prepend-icon="mdiAccountGroup"
+              >
                 <template #append>
                   <PlayerStatsComponent :player-stats="server.players" />
                 </template>
@@ -58,8 +61,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
               <c-settings-item
                 :label="t('gui.views.server.port')"
                 :value="String(server.port)"
+                :prepend-icon="mdiLanConnect"
               />
-              <c-settings-item :label="t('gui.views.server.executable')">
+              <c-settings-item
+                :label="t('gui.views.server.executable')"
+                :prepend-icon="mdiFileCode"
+              >
                 <template #append>
                   <span class="server-executable-name">{{ server.jar }}</span>
                   <VersionDialogComponent
@@ -81,17 +88,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 v-model="autostart"
                 type="switch"
                 :label="t('gui.views.server.autostart')"
+                :prepend-icon="mdiPlayCircleOutline"
                 :disabled="!canManage"
               />
               <c-settings-item
                 type="switch"
                 :label="t('gui.views.server.pause_on_idle.title')"
+                :prepend-icon="mdiPauseCircleOutline"
                 :model-value="pauseOnIdle.enable"
                 :disabled="!canManage"
                 @update:model-value="setPauseEnabled"
               />
               <c-settings-item
                 :label="t('gui.views.server.pause_on_idle.timeout')"
+                :prepend-icon="mdiTimerOutline"
               >
                 <template #append>
                   <div style="min-width: 240px">
@@ -107,7 +117,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                   </div>
                 </template>
               </c-settings-item>
-              <c-settings-item :label="t('gui.views.server.java_runtime')">
+              <c-settings-item
+                :label="t('gui.views.server.java_runtime')"
+                :prepend-icon="mdiLanguageJava"
+              >
                 <template #append>
                   <div style="min-width: 240px">
                     <v-select
@@ -274,7 +287,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 </template>
 
 <script setup lang="ts">
-import { mdiReload } from "@mdi/js";
+import {
+  mdiAccountGroup,
+  mdiFileCode,
+  mdiLanConnect,
+  mdiLanguageJava,
+  mdiPauseCircleOutline,
+  mdiPlayCircleOutline,
+  mdiReload,
+  mdiTimerOutline,
+} from "@mdi/js";
 import type Server from "@/lib/components/server";
 import type { PauseOnIdleType } from "#shared/components/server";
 import { ServerStatus } from "#shared/components/server";

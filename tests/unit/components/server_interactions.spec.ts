@@ -1,10 +1,21 @@
 import { vi } from "vitest";
 import { flushPromises, shallowMount } from "@vue/test-utils";
+import {
+  mdiAccountGroup,
+  mdiFileCode,
+  mdiFlag,
+  mdiLanConnect,
+  mdiLanguageJava,
+  mdiPauseCircleOutline,
+  mdiPlayCircleOutline,
+  mdiTimerOutline,
+} from "@mdi/js";
 import ResourceUsage from "#shared/components/resource_usage";
 import { ServerStatus } from "#shared/components/server";
 import WorldDeleteDialogComponent from "@/components/WorldDeleteDialogComponent.vue";
 import ResourceChartComponent from "@/components/ResourceChartComponent.vue";
 import ServerComponent from "@/components/ServerComponent.vue";
+import FlagDialogComponent from "@/components/FlagDialogComponent.vue";
 import Server from "@/lib/components/server";
 
 const originalFetch = global.fetch;
@@ -18,6 +29,40 @@ function prepareServer(server: Server) {
 }
 
 describe("server interaction components", () => {
+  it("provides icons for the server settings items", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      json: vi.fn().mockResolvedValue([]),
+    }) as unknown as typeof fetch;
+    const server = new Server({ _name: "survival" });
+    prepareServer(server);
+    const wrapper = shallowMount(ServerComponent, {
+      props: { server, detailed: true },
+    });
+    await flushPromises();
+    expect(
+      wrapper
+        .findAllComponents({ name: "CSettingsItem" })
+        .map((item) => item.props("prependIcon")),
+    ).toEqual([
+      mdiAccountGroup,
+      mdiLanConnect,
+      mdiFileCode,
+      mdiPlayCircleOutline,
+      mdiPauseCircleOutline,
+      mdiTimerOutline,
+      mdiLanguageJava,
+    ]);
+    wrapper.unmount();
+
+    const flags = shallowMount(FlagDialogComponent, {
+      props: { server, flags: [] },
+    });
+    expect(
+      flags.findComponent({ name: "CSettingsItem" }).props("prependIcon"),
+    ).toBe(mdiFlag);
+    flags.unmount();
+  });
+
   it("cancels the EULA prompt without accepting or starting the server", async () => {
     global.fetch = vi.fn().mockResolvedValue({
       json: vi.fn().mockResolvedValue([]),

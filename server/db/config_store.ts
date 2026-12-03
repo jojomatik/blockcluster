@@ -10,7 +10,6 @@ import {
   consoleMessages,
   type ServerConfigRow,
   serverConfigs,
-  serverRoles,
 } from "./schema";
 
 export interface PersistedServerConfig {
@@ -299,9 +298,6 @@ export async function reconcileServerConfigs(
     await requireDatabase()
       .delete(serverConfigs)
       .where(inArray(serverConfigs.serverName, deleteConfigs));
-    await requireDatabase()
-      .delete(serverRoles)
-      .where(inArray(serverRoles.serverName, deleteConfigs));
   }
 }
 

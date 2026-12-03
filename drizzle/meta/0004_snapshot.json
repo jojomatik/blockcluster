@@ -1,80 +1,9 @@
 {
-  "id": "eb83d2c3-6aa7-4254-820b-ff46df8d31ab",
+  "id": "9d660934-5e10-4cfc-ac2b-282ee5495263",
   "prevId": "cc81a778-d323-49b8-a6a4-fa0ae2db9939",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.console_messages": {
-      "name": "console_messages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigserial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "server_name": {
-          "name": "server_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "uuid": {
-          "name": "uuid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "timestamp": {
-          "name": "timestamp",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "console_messages_server_id_idx": {
-          "name": "console_messages_server_id_idx",
-          "columns": [
-            {
-              "expression": "server_name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.legacy_config_cleanup": {
       "name": "legacy_config_cleanup",
       "schema": "",
@@ -124,10 +53,17 @@
       "name": "server",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
         "server_name": {
           "name": "server_name",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "creation_port": {
@@ -194,7 +130,15 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "server_server_name_unique": {
+          "name": "server_server_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "server_name"
+          ]
+        }
+      },
       "policies": {
         "server_select": {
           "name": "server_select",
@@ -203,7 +147,7 @@
           "to": [
             "blockcluster_app"
           ],
-          "using": "auth.is_admin() OR EXISTS (\n        SELECT 1 FROM \"server_role\"\n        WHERE \"server_role\".\"server_name\" = \"server\".\"server_name\"\n          AND \"server_role\".\"user_id\" = auth.uid()\n      )"
+          "using": "auth.is_admin() OR EXISTS (\n        SELECT 1 FROM \"server_role\"\n        WHERE \"server_role\".\"server_id\" = \"server\".\"id\"\n          AND \"server_role\".\"user_id\" = auth.uid()\n      )"
         }
       },
       "checkConstraints": {},
@@ -219,15 +163,15 @@
           "primaryKey": false,
           "notNull": true
         },
-        "server_name": {
-          "name": "server_name",
+        "role": {
+          "name": "role",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "role": {
-          "name": "role",
-          "type": "text",
+        "server_id": {
+          "name": "server_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         }
@@ -247,14 +191,28 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "server_role_server_id_server_id_fk": {
+          "name": "server_role_server_id_server_id_fk",
+          "tableFrom": "server_role",
+          "tableTo": "server",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "server_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "server_role_user_id_server_name_pk": {
-          "name": "server_role_user_id_server_name_pk",
+        "server_role_user_id_server_id_pk": {
+          "name": "server_role_user_id_server_id_pk",
           "columns": [
             "user_id",
-            "server_name"
+            "server_id"
           ]
         }
       },

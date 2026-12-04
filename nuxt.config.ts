@@ -1,4 +1,5 @@
 import { getLocales } from "@jojomatik/nuxt-bundle";
+import { fileURLToPath } from "node:url";
 import vuetifyOptions from "./vuetify-options";
 
 export default defineNuxtConfig({
@@ -57,7 +58,19 @@ export default defineNuxtConfig({
       "ISC",
     ],
   },
-  modules: ["./modules/db-viewer/src/module"],
+  modules: [
+    "./modules/db-viewer/src/module",
+    (_, nuxt) => {
+      if (nuxt.options.buildId === "storybook") {
+        nuxt.options.plugins.push({
+          src: fileURLToPath(
+            new URL("./.storybook/nuxt-context.client.ts", import.meta.url),
+          ),
+          mode: "client",
+        });
+      }
+    },
+  ],
   // Enabled in development; set NUXT_PUBLIC_DB_VIEWER=true to enable in production.
   dbViewer: {
     adapter: "~~/server/db/db_viewer_adapter",

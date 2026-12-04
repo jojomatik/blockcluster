@@ -4804,10 +4804,10 @@ apex-commons@^0.11.0:
   resolved "https://registry.yarnpkg.com/apex-commons/-/apex-commons-0.11.0.tgz#aadb7187662bcd1eb7e0031fc5aa9eb38eb083b2"
   integrity sha512-r0t1hq4eNzjqRHlf0qG9jiwhd3g/68A9QvgVyjres4oif72NWA1pcvFizpx7gjc/SPECALq0KkL5f12ODIDBPA==
 
-apexcharts@8.9.1:
-  version "8.9.1"
-  resolved "https://registry.yarnpkg.com/apexcharts/-/apexcharts-8.9.1.tgz#dcbc41328c6075ef47f59f8de370d0cb88a4720c"
-  integrity sha512-0SsOUfiEsJblL9tB8IoHfpSMq1cxBnA3v8TNDPA9zfe7gDUVXEfNQte1kdVztsWVQuNPIoZZ3/591LkEwgxuLA==
+apexcharts@8.10.0:
+  version "8.10.0"
+  resolved "https://registry.yarnpkg.com/apexcharts/-/apexcharts-8.10.0.tgz#e66ab450ba3cce646f40fb778d45cb0ddd242c09"
+  integrity sha512-aX0/ukrXT0Cg9rHdFAmDgOFnEAq4zb263oZtlWHENP1xx+15iYS2hRKlQC4JCU54AO8Iwkw70LCk2FEr8hYL8A==
   dependencies:
     apex-commons "^0.11.0"
 
@@ -11535,11 +11535,6 @@ tsx@^4.21.0:
     esbuild "~0.28.0"
   optionalDependencies:
     fsevents "~2.3.3"
-
-tuf-js@^4.1.0:
-  version "4.1.0"
-  resolved "https://registry.yarnpkg.com/tuf-js/-/tuf-js-4.1.0.tgz#ae4ef9afa456fcb4af103dc50a43bc031f066603"
-  integrity sha512-50QV99kCKH5P/Vs4E2Gzp7BopNV+KzTXqWeaxrfu5IQJBOULRsTIS9seSsOVT8ZnGXzCyx55nYWAi4qJzpZKEQ==
 
 tuf-js@^6.0.2:
   version "6.0.3"

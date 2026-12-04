@@ -64,6 +64,36 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         :active-icon="mdiDatabase"
         :to="config.public.dbViewerOptions.route"
       />
+      <template #footer>
+        <div class="footer">
+          <v-col>
+            <v-row class="justify-center">
+              <span> Copyright © 2021 jojomatik </span>
+            </v-row>
+            <v-row class="justify-center">
+              <span>
+                {{ t("gui.footer.notice.license") }}
+              </span>
+            </v-row>
+            <v-row class="justify-center">
+              <span>
+                {{ t("gui.footer.notice.link_description") }}
+                <v-chip
+                  id="gh-link"
+                  variant="flat"
+                  :href="GIT_ROOT"
+                  color="#24292e"
+                >
+                  <v-icon start size="24" :icon="mdiGithub" />
+                  GitHub
+                </v-chip>
+                <GitHubVersionLink :git-root="GIT_ROOT" :version="version">
+                </GitHubVersionLink>
+              </span>
+            </v-row>
+          </v-col>
+        </div>
+      </template>
     </c-navigation-drawer>
 
     <v-app-bar scroll-behavior="hide" color="primary" class="text-secondary">
@@ -143,34 +173,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <v-main>
       <NuxtPage />
     </v-main>
-    <v-footer class="footer" color="transparent">
-      <v-col>
-        <v-row class="justify-center">
-          <span> Copyright © 2021 jojomatik </span>
-        </v-row>
-        <v-row class="justify-center">
-          <span>
-            {{ t("gui.footer.notice.license") }}
-          </span>
-        </v-row>
-        <v-row class="justify-center">
-          <span>
-            {{ t("gui.footer.notice.link_description") }}
-            <v-chip
-              id="gh-link"
-              variant="flat"
-              :href="GIT_ROOT"
-              color="#24292e"
-            >
-              <v-icon start size="24" :icon="mdiGithub" />
-              GitHub
-            </v-chip>
-            <GitHubVersionLink :git-root="GIT_ROOT" :version="version">
-            </GitHubVersionLink>
-          </span>
-        </v-row>
-      </v-col>
-    </v-footer>
   </v-app>
 </template>
 

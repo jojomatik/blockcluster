@@ -20,7 +20,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
   <v-app>
     <c-navigation-drawer v-model="drawer">
       <template #branding>
-        <div class="d-flex align-center pa-3">
+        <div
+          class="d-flex align-center pa-3"
+          :class="{ 'justify-center': rail }"
+        >
           <v-chip
             variant="flat"
             theme="light"
@@ -35,11 +38,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
               height="40"
             />
           </v-chip>
-          <h3 class="ml-3" style="letter-spacing: 1px">blockcluster</h3>
+          <h3 v-if="!rail" class="ml-3" style="letter-spacing: 1px">
+            blockcluster
+          </h3>
         </div>
       </template>
       <c-navigation-item
         :label="t('gui.appbar.navigation.home.title')"
+        :title="rail ? t('gui.appbar.navigation.home.title') : undefined"
         :icon="mdiHomeOutline"
         :active-icon="mdiHome"
         to="/"
@@ -47,12 +53,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <c-navigation-item
         v-if="auth.isAdmin.value"
         :label="t('gui.appbar.navigation.users.title')"
+        :title="rail ? t('gui.appbar.navigation.users.title') : undefined"
         :icon="mdiAccountGroupOutline"
         :active-icon="mdiAccountGroup"
         to="/users"
       />
       <c-navigation-item
         :label="t('gui.appbar.navigation.about.title')"
+        :title="rail ? t('gui.appbar.navigation.about.title') : undefined"
         :icon="mdiInformationOutline"
         :active-icon="mdiInformation"
         to="/about"
@@ -60,38 +68,29 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <c-navigation-item
         v-if="config.public.dbViewer"
         :label="t('gui.appbar.navigation.database.title')"
+        :title="rail ? t('gui.appbar.navigation.database.title') : undefined"
         :icon="mdiDatabaseOutline"
         :active-icon="mdiDatabase"
         :to="config.public.dbViewerOptions.route"
       />
       <template #footer>
-        <div class="footer">
-          <v-col>
-            <v-row class="justify-center">
-              <span> Copyright © 2021 jojomatik </span>
-            </v-row>
-            <v-row class="justify-center">
-              <span>
-                {{ t("gui.footer.notice.license") }}
-              </span>
-            </v-row>
-            <v-row class="justify-center">
-              <span>
-                {{ t("gui.footer.notice.link_description") }}
-                <v-chip
-                  id="gh-link"
-                  variant="flat"
-                  :href="GIT_ROOT"
-                  color="#24292e"
-                >
-                  <v-icon start size="24" :icon="mdiGithub" />
-                  GitHub
-                </v-chip>
-                <GitHubVersionLink :git-root="GIT_ROOT" :version="version">
-                </GitHubVersionLink>
-              </span>
-            </v-row>
-          </v-col>
+        <div class="footer px-3 text-center">
+          <div>Copyright © 2021 jojomatik</div>
+          <div>{{ t("gui.footer.notice.license") }}</div>
+          <div>{{ t("gui.footer.notice.link_description") }}</div>
+          <div>
+            <v-chip
+              id="gh-link"
+              variant="flat"
+              :href="GIT_ROOT"
+              color="#24292e"
+            >
+              <v-icon start size="24" :icon="mdiGithub" />
+              GitHub
+            </v-chip>
+            <GitHubVersionLink :git-root="GIT_ROOT" :version="version">
+            </GitHubVersionLink>
+          </div>
         </div>
       </template>
     </c-navigation-drawer>
@@ -212,6 +211,11 @@ const { mdAndUp } = useDisplay();
  */
 const drawer = ref(mdAndUp.value);
 
+/**
+ * Whether the navigation drawer is in rail mode (collapsed on desktop).
+ */
+const rail = computed(() => mdAndUp.value && !drawer.value);
+
 const snackbarManager = ref<{
   addSnackbar: (data: SnackbarMessage) => void;
 } | null>(null);
@@ -291,6 +295,7 @@ html:not(.layout-ready) .v-main {
 <style lang="scss" scoped>
 .footer {
   font-size: 12px;
+  white-space: normal;
 }
 
 #gh-link {

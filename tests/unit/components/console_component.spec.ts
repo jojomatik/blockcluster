@@ -59,6 +59,7 @@ describe("ConsoleComponent", () => {
     });
     resolveHistory([
       createMessage("history", firstDay, "history"),
+      createMessage("live-event", nextDay, "live event"),
       // Duplicate history UUIDs are dropped before buffered messages append.
       createMessage("history", nextDay, "duplicate"),
     ]);
@@ -70,9 +71,41 @@ describe("ConsoleComponent", () => {
     expect(messages).toContain("history");
     expect(messages).toContain("2025-01-02");
     expect(messages).toContain("live event");
+    expect(messages.match(/live event/g)).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/servers/a%20server/messages");
     wrapper.unmount();
     expect(socketMock.off).toHaveBeenCalledWith("server_a%20server");
+  });
+
+  it("keeps the user's scroll position until they return to the bottom", async () => {
+    const server = new Server({ _name: "scrollback" });
+    fetchMock.mockResolvedValue([createMessage("history", 1000, "history")]);
+    let onMessage!: (data: Record<string, unknown>) => void;
+    socketMock.on.mockImplementation((_event, callback) => {
+      onMessage = callback;
+    });
+    const wrapper = shallowMount(ConsoleComponent, {
+      props: { server, status: ServerStatus.Started },
+    });
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    const row = wrapper.findComponent({ ref: "consoleRow" });
+    const element = row.element as HTMLElement;
+    Object.defineProperties(element, {
+      scrollHeight: { value: 1000, configurable: true },
+      clientHeight: { value: 100, configurable: true },
+    });
+    element.scrollTop = 200;
+    await row.trigger("scroll");
+    onMessage({ message: createMessage("live-1", 2000, "first") });
+    await wrapper.vm.$nextTick();
+    expect(element.scrollTop).toBe(200);
+
+    element.scrollTop = 900;
+    await row.trigger("scroll");
+    onMessage({ message: createMessage("live-2", 3000, "second") });
+    await wrapper.vm.$nextTick();
+    expect(element.scrollTop).toBe(1000);
+    wrapper.unmount();
   });
 
   it("reports history and command errors to the console message list", async () => {

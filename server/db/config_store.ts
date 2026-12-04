@@ -7,6 +7,7 @@ import { runMigrations } from "./migrations";
 import {
   legacyConfigCleanup,
   legacyConfigImportState,
+  consoleMessages,
   type ServerConfigRow,
   serverConfigs,
 } from "./schema";
@@ -291,6 +292,9 @@ export async function reconcileServerConfigs(
   }
 
   if (deleteConfigs.length > 0) {
+    await requireDatabase()
+      .delete(consoleMessages)
+      .where(inArray(consoleMessages.serverName, deleteConfigs));
     await requireDatabase()
       .delete(serverConfigs)
       .where(inArray(serverConfigs.serverName, deleteConfigs));

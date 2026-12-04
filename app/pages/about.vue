@@ -23,55 +23,44 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     </v-alert>
     <v-row>
       <v-col cols="12">
-        <v-card>
-          <v-card-title>
-            {{ t("gui.views.about.title", { name: projectName }) }}
-          </v-card-title>
-          <v-card-text>
-            {{ t("gui.views.about.description") }}
-            <v-skeleton-loader v-if="loading" class="mt-4" type="article" />
-            <NoticeComponent
-              v-else
-              class="project-notice mt-4"
-              :notice="projectNotice"
-            />
-          </v-card-text>
-        </v-card>
+        <c-card :title="t('gui.views.about.title', { name: projectName })">
+          {{ t("gui.views.about.description") }}
+          <v-skeleton-loader v-if="loading" class="mt-4" type="article" />
+          <c-license-card
+            v-else
+            class="project-notice mt-4"
+            :software-info="projectNotice"
+          />
+        </c-card>
       </v-col>
     </v-row>
     <v-row>
       <v-col>
-        <v-card>
-          <v-card-title>
-            {{ t("gui.views.about.libraries.title") }}
-          </v-card-title>
-          <v-card-text>
-            {{ t("gui.views.about.libraries.description") }}
-            <v-skeleton-loader v-if="loading" class="mt-4" type="article@3" />
-            <div v-else class="mt-4">
-              <v-container fluid class="pa-0">
-                <v-row>
-                  <v-col
-                    v-for="notice in libraryNotices"
-                    :key="notice.name"
-                    cols="12"
-                    lg="6"
-                    xl="4"
-                  >
-                    <NoticeComponent :notice="notice" />
-                  </v-col>
-                </v-row>
-              </v-container>
-            </div>
-          </v-card-text>
-        </v-card>
+        <c-card :title="t('gui.views.about.libraries.title')">
+          {{ t("gui.views.about.libraries.description") }}
+          <v-skeleton-loader v-if="loading" class="mt-4" type="article@3" />
+          <div v-else class="mt-4">
+            <v-container fluid class="pa-0">
+              <v-row>
+                <v-col
+                  v-for="notice in libraryNotices"
+                  :key="notice.name"
+                  cols="12"
+                  lg="6"
+                  xl="4"
+                >
+                  <c-license-card :software-info="notice" />
+                </v-col>
+              </v-row>
+            </v-container>
+          </div>
+        </c-card>
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <script setup lang="ts">
-import NoticeComponent from "@/components/NoticeComponent.vue";
 import { getVersion } from "#shared/version";
 import Notice from "#shared/components/software_notice";
 import licenseText from "../../LICENSE?raw";

@@ -17,11 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 -->
 
 <template>
-  <v-dialog
+  <c-card-dialog
     v-model="dialog"
-    max-width="400px"
-    @keydown.esc="closeDialog"
-    @click:outside="closeDialog"
+    :title="t('gui.views.server.delete_world.text')"
+    title-size="normal"
+    width="400px"
+    @update:model-value="(open) => !open && closeDialog()"
   >
     <template #activator="{ props: activatorProps }">
       <v-btn
@@ -35,74 +36,67 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         {{ t("gui.views.server.delete_world.text") }}
       </v-btn>
     </template>
-    <v-card>
-      <v-card-title>Delete World?</v-card-title>
-      <v-card-text>
-        <p>{{ t("gui.views.server.delete_world.dialog.question") }}</p>
-        <p>
-          {{
-            t("gui.views.server.delete_world.dialog.prompt")
-              .toString()
-              .split("%%name%%")[0]
-          }}
-          <span class="font-weight-bold">{{ server.name }}</span>
-          {{
-            t("gui.views.server.delete_world.dialog.prompt")
-              .toString()
-              .split("%%name%%")[1]
-          }}
-        </p>
-        <v-form v-model="isFormValid">
-          <v-text-field
-            v-model="currentTextInput"
-            variant="underlined"
-            density="compact"
-            :rules="[
-              currentTextInput === server.name
-                ? true
-                : t(
-                    'gui.views.server.delete_world.dialog.errors.no_match_name',
-                  ),
-            ]"
-          ></v-text-field>
-          <p class="font-weight-light" style="font-size: 12px">
-            {{
-              t("gui.views.server.delete_world.dialog.description")
-                .toString()
-                .split("%%file%%")[0]
-            }}
-            <code>server.properties</code>
-            {{
-              t("gui.views.server.delete_world.dialog.description")
-                .toString()
-                .split("%%file%%")[1]
-            }}
-          </p>
-        </v-form>
-      </v-card-text>
-      <v-card-actions class="justify-end">
-        <v-btn
-          variant="elevated"
-          class="server-card-button"
-          color="red-darken-4"
-          :disabled="!isFormValid"
-          @click="deleteWorld"
-        >
-          <v-icon start :icon="mdiDelete" />
-          {{ t("gui.views.server.delete_world.dialog.confirm") }}
-        </v-btn>
-        <v-btn
-          class="server-card-button"
-          color="grey"
-          variant="text"
-          @click="closeDialog"
-        >
-          <v-icon start :icon="mdiCancel" />
-          {{ t("gui.views.server.delete_world.dialog.cancel") }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <p>{{ t("gui.views.server.delete_world.dialog.question") }}</p>
+    <p>
+      {{
+        t("gui.views.server.delete_world.dialog.prompt")
+          .toString()
+          .split("%%name%%")[0]
+      }}
+      <span class="font-weight-bold">{{ server.name }}</span>
+      {{
+        t("gui.views.server.delete_world.dialog.prompt")
+          .toString()
+          .split("%%name%%")[1]
+      }}
+    </p>
+    <v-form v-model="isFormValid">
+      <v-text-field
+        v-model="currentTextInput"
+        variant="underlined"
+        density="compact"
+        :rules="[
+          currentTextInput === server.name
+            ? true
+            : t('gui.views.server.delete_world.dialog.errors.no_match_name'),
+        ]"
+      ></v-text-field>
+      <p class="font-weight-light" style="font-size: 12px">
+        {{
+          t("gui.views.server.delete_world.dialog.description")
+            .toString()
+            .split("%%file%%")[0]
+        }}
+        <code>server.properties</code>
+        {{
+          t("gui.views.server.delete_world.dialog.description")
+            .toString()
+            .split("%%file%%")[1]
+        }}
+      </p>
+    </v-form>
+    <template #actions>
+      <v-btn
+        variant="elevated"
+        class="server-card-button"
+        color="red-darken-4"
+        :disabled="!isFormValid"
+        @click="deleteWorld"
+      >
+        <v-icon start :icon="mdiDelete" />
+        {{ t("gui.views.server.delete_world.dialog.confirm") }}
+      </v-btn>
+      <v-btn
+        class="server-card-button"
+        color="grey"
+        variant="text"
+        @click="closeDialog"
+      >
+        <v-icon start :icon="mdiCancel" />
+        {{ t("gui.views.server.delete_world.dialog.cancel") }}
+      </v-btn>
+    </template>
+  </c-card-dialog>
 </template>
 
 <script setup lang="ts">

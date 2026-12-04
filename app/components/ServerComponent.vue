@@ -49,181 +49,159 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <ServerStatusComponent :status="server.status" />
           </v-card-title>
           <v-card-text>
-            <v-row>
-              <v-col>
-                <v-table>
-                  <colgroup>
-                    <col style="width: calc(100% / 8)" />
-                  </colgroup>
-                  <tbody>
-                    <tr>
-                      <td>{{ t("gui.views.server.players.title") }}</td>
-                      <td>
-                        <PlayerStatsComponent :player-stats="server.players" />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>{{ t("gui.views.server.port") }}</td>
-                      <td>{{ server.port }}</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        {{ t("gui.views.server.executable") }}
-                      </td>
-                      <td>
-                        <span class="server-executable-name">
-                          {{ server.jar }}
-                        </span>
-                        <VersionDialogComponent
-                          :server="server"
-                          :disabled="
-                            !canManage ||
-                            (server.status !== ServerStatus.Stopped &&
-                              server.status !== ServerStatus.Paused)
-                          "
-                          :updates="updates"
-                          :updates-error="updatesError"
-                          :updates-loading="updatesLoading"
-                          :retry-updates="refreshUpdates"
-                          @installed="onVersionInstalled"
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        {{ t("gui.views.server.autostart") }}
-                      </td>
-                      <td>
-                        <v-switch
-                          v-model="autostart"
-                          :disabled="!canManage"
-                          class="ma-auto mb-1"
-                          hide-details
-                          color="secondary"
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        {{ t("gui.views.server.pause_on_idle.title") }}
-                      </td>
-                      <td>
-                        <v-switch
-                          class="ma-auto mb-1"
-                          hide-details
-                          color="secondary"
-                          :model-value="pauseOnIdle.enable"
-                          :disabled="!canManage"
-                          @update:model-value="setPauseEnabled"
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        {{ t("gui.views.server.pause_on_idle.timeout") }}
-                      </td>
-                      <td>
-                        <v-text-field
-                          variant="underlined"
-                          hide-details
-                          density="compact"
-                          single-line
-                          type="number"
-                          :model-value="pauseOnIdle.timeout"
-                          @update:model-value="setPauseTimeout"
-                        >
-                        </v-text-field>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        {{ t("gui.views.server.java_runtime") }}
-                      </td>
-                      <td style="display: flex; flex-direction: row">
-                        <v-select
-                          v-model="javaRuntime"
-                          :disabled="!canManage"
-                          variant="underlined"
-                          hide-details
-                          density="compact"
-                          :items="javaRuntimes"
-                          :loading="javaRuntimesLoading"
-                          :error-messages="
-                            javaRuntimesError
-                              ? t('gui.views.server.load_error.java_runtimes')
-                              : undefined
-                          "
-                          :item-title="
-                            (item) =>
-                              `${item.isDefault ? 'Default - ' : ''}${
-                                item.name
-                              } - ${item.path}`
-                          "
-                          item-value="path"
-                          item-color="secondary"
-                          class="mt-2 pr-2"
-                        />
-                      </td>
-                    </tr>
-                    <FlagDialogComponent
-                      v-if="canManage"
-                      :server="server"
-                      :flags="server.flags"
+            <v-list class="pa-0" bg-color="transparent">
+              <c-settings-item
+                :label="t('gui.views.server.players.title')"
+                :prepend-icon="mdiAccountGroup"
+              >
+                <template #append>
+                  <PlayerStatsComponent :player-stats="server.players" />
+                </template>
+              </c-settings-item>
+              <c-settings-item
+                :label="t('gui.views.server.port')"
+                :value="String(server.port)"
+                :prepend-icon="mdiLanConnect"
+              />
+              <c-settings-item
+                :label="t('gui.views.server.executable')"
+                :prepend-icon="mdiFileCode"
+              >
+                <template #append>
+                  <span class="server-executable-name">{{ server.jar }}</span>
+                  <VersionDialogComponent
+                    :server="server"
+                    :disabled="
+                      !canManage ||
+                      (server.status !== ServerStatus.Stopped &&
+                        server.status !== ServerStatus.Paused)
+                    "
+                    :updates="updates"
+                    :updates-error="updatesError"
+                    :updates-loading="updatesLoading"
+                    :retry-updates="refreshUpdates"
+                    @installed="onVersionInstalled"
+                  />
+                </template>
+              </c-settings-item>
+              <c-settings-item
+                v-model="autostart"
+                type="switch"
+                :label="t('gui.views.server.autostart')"
+                :prepend-icon="mdiPlayCircleOutline"
+                :disabled="!canManage"
+              />
+              <c-settings-item
+                type="switch"
+                :label="t('gui.views.server.pause_on_idle.title')"
+                :prepend-icon="mdiPauseCircleOutline"
+                :model-value="pauseOnIdle.enable"
+                :disabled="!canManage"
+                @update:model-value="setPauseEnabled"
+              />
+              <c-settings-item
+                :label="t('gui.views.server.pause_on_idle.timeout')"
+                :prepend-icon="mdiTimerOutline"
+              >
+                <template #append>
+                  <div style="min-width: 240px">
+                    <v-text-field
+                      variant="underlined"
+                      hide-details
+                      density="compact"
+                      single-line
+                      type="number"
+                      :model-value="pauseOnIdle.timeout"
+                      @update:model-value="setPauseTimeout"
                     />
-                  </tbody>
-                </v-table>
-              </v-col>
-            </v-row>
+                  </div>
+                </template>
+              </c-settings-item>
+              <c-settings-item
+                :label="t('gui.views.server.java_runtime')"
+                :prepend-icon="mdiLanguageJava"
+              >
+                <template #append>
+                  <div style="min-width: 240px">
+                    <v-select
+                      v-model="javaRuntime"
+                      :disabled="!canManage"
+                      variant="underlined"
+                      hide-details
+                      density="compact"
+                      :items="javaRuntimes"
+                      :loading="javaRuntimesLoading"
+                      :error-messages="
+                        javaRuntimesError
+                          ? t('gui.views.server.load_error.java_runtimes')
+                          : undefined
+                      "
+                      :item-title="
+                        (item) =>
+                          `${item.isDefault ? 'Default - ' : ''}${
+                            item.name
+                          } - ${item.path}`
+                      "
+                      item-value="path"
+                      item-color="secondary"
+                    />
+                  </div>
+                </template>
+              </c-settings-item>
+              <FlagDialogComponent
+                v-if="canManage"
+                :server="server"
+                :flags="server.flags"
+              />
+            </v-list>
             <ResourceChartComponent :resource-usage="server.resourceUsage" />
             <ConsoleComponent
               :server="server"
               :status="server.status"
               @eula-required="showEulaDialog"
             />
-            <v-dialog v-model="eulaDialog" persistent max-width="500px">
-              <v-card>
-                <v-card-title>
-                  {{ t("gui.views.server.eula.title") }}
-                </v-card-title>
-                <v-card-text>
-                  <p>{{ t("gui.views.server.eula.description") }}</p>
-                  <p>
-                    <a
-                      href="https://www.minecraft.net/en-us/eula"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {{ t("gui.views.server.eula.link") }}
-                    </a>
-                  </p>
-                  <v-checkbox
-                    v-model="eulaAccepted"
-                    :label="t('gui.views.server.eula.accept')"
-                  />
-                  <v-alert v-if="eulaError" type="error" density="compact">
-                    {{ eulaError }}
-                  </v-alert>
-                </v-card-text>
-                <v-card-actions class="justify-end">
-                  <v-btn
-                    variant="text"
-                    :disabled="eulaLoading"
-                    @click="cancelEula"
-                  >
-                    {{ t("gui.views.server.eula.cancel") }}
-                  </v-btn>
-                  <v-btn
-                    variant="elevated"
-                    color="secondary"
-                    :disabled="!eulaAccepted || eulaLoading"
-                    :loading="eulaLoading"
-                    @click="acceptEula"
-                  >
-                    {{ t("gui.views.server.eula.start") }}
-                  </v-btn>
-                </v-card-actions>
-              </v-card>
-            </v-dialog>
+            <c-card-dialog
+              v-model="eulaDialog"
+              :title="t('gui.views.server.eula.title')"
+              title-size="normal"
+              persistent
+            >
+              <p>{{ t("gui.views.server.eula.description") }}</p>
+              <p>
+                <a
+                  href="https://www.minecraft.net/en-us/eula"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ t("gui.views.server.eula.link") }}
+                </a>
+              </p>
+              <v-checkbox
+                v-model="eulaAccepted"
+                :label="t('gui.views.server.eula.accept')"
+              />
+              <v-alert v-if="eulaError" type="error" density="compact">
+                {{ eulaError }}
+              </v-alert>
+              <template #actions>
+                <v-btn
+                  variant="text"
+                  :disabled="eulaLoading"
+                  @click="cancelEula"
+                >
+                  {{ t("gui.views.server.eula.cancel") }}
+                </v-btn>
+                <v-btn
+                  variant="elevated"
+                  color="secondary"
+                  :disabled="!eulaAccepted || eulaLoading"
+                  :loading="eulaLoading"
+                  @click="acceptEula"
+                >
+                  {{ t("gui.views.server.eula.start") }}
+                </v-btn>
+              </template>
+            </c-card-dialog>
           </v-card-text>
           <v-card-actions class="px-4">
             <ToggleButtonComponent
@@ -309,7 +287,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 </template>
 
 <script setup lang="ts">
-import { mdiReload } from "@mdi/js";
+import {
+  mdiAccountGroup,
+  mdiFileCode,
+  mdiLanConnect,
+  mdiLanguageJava,
+  mdiPauseCircleOutline,
+  mdiPlayCircleOutline,
+  mdiReload,
+  mdiTimerOutline,
+} from "@mdi/js";
 import type Server from "@/lib/components/server";
 import type { PauseOnIdleType } from "#shared/components/server";
 import { ServerStatus } from "#shared/components/server";

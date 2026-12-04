@@ -17,7 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 -->
 
 <template>
-  <v-dialog v-model="dialog" max-width="450px">
+  <c-card-dialog
+    v-model="dialog"
+    :title="t('gui.views.home.create_server.title')"
+    title-size="normal"
+    width="450px"
+  >
     <template #activator="{ props: activatorProps }">
       <v-btn
         variant="elevated"
@@ -29,74 +34,67 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         {{ t("gui.views.home.create_server.button") }}
       </v-btn>
     </template>
-    <v-card>
-      <v-card-title>
-        {{ t("gui.views.home.create_server.title") }}
-      </v-card-title>
-      <v-card-text>
-        <v-alert
-          v-if="error || versionsError"
-          type="error"
-          density="compact"
-          variant="tonal"
-        >
-          {{
-            t(
-              versionsError
-                ? "gui.views.home.create_server.versions_error"
-                : "gui.views.home.create_server.error",
-            )
-          }}
-        </v-alert>
-        <v-text-field
-          v-model="name"
-          variant="underlined"
-          :label="t('gui.views.home.create_server.name')"
-          :hint="t('gui.views.home.create_server.name_hint')"
-          persistent-hint
-          :disabled="creating"
-          autofocus
-        />
-        <v-skeleton-loader v-if="loadingVersions" type="text" />
-        <v-select
-          v-model="version"
-          variant="underlined"
-          :items="versions"
-          :label="t('gui.views.home.create_server.version')"
-          :loading="loadingVersions"
-          :disabled="loadingVersions || creating"
-        />
-        <v-text-field
-          v-model="port"
-          variant="underlined"
-          type="number"
-          :label="t('gui.views.home.create_server.port')"
-          :hint="t('gui.views.home.create_server.port_hint')"
-          persistent-hint
-          :rules="[
-            () => validPort || t('gui.views.home.create_server.port_invalid'),
-          ]"
-          :disabled="creating"
-        />
-      </v-card-text>
-      <v-card-actions class="justify-end">
-        <v-btn variant="text" :disabled="creating" @click="close">
-          {{ t("gui.views.home.create_server.cancel") }}
-        </v-btn>
-        <v-btn
-          variant="elevated"
-          color="secondary"
-          :disabled="
-            !validName || !validPort || !version || loadingVersions || creating
-          "
-          :loading="creating"
-          @click="create"
-        >
-          {{ t("gui.views.home.create_server.create") }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <v-alert
+      v-if="error || versionsError"
+      type="error"
+      density="compact"
+      variant="tonal"
+    >
+      {{
+        t(
+          versionsError
+            ? "gui.views.home.create_server.versions_error"
+            : "gui.views.home.create_server.error",
+        )
+      }}
+    </v-alert>
+    <v-text-field
+      v-model="name"
+      variant="underlined"
+      :label="t('gui.views.home.create_server.name')"
+      :hint="t('gui.views.home.create_server.name_hint')"
+      persistent-hint
+      :disabled="creating"
+      autofocus
+    />
+    <v-skeleton-loader v-if="loadingVersions" type="text" />
+    <v-select
+      v-model="version"
+      variant="underlined"
+      :items="versions"
+      :label="t('gui.views.home.create_server.version')"
+      :loading="loadingVersions"
+      :disabled="loadingVersions || creating"
+    />
+    <v-text-field
+      v-model="port"
+      variant="underlined"
+      type="number"
+      :label="t('gui.views.home.create_server.port')"
+      :hint="t('gui.views.home.create_server.port_hint')"
+      persistent-hint
+      :rules="[
+        () => validPort || t('gui.views.home.create_server.port_invalid'),
+      ]"
+      :disabled="creating"
+    />
+    <template #actions>
+      <v-btn variant="text" :disabled="creating" @click="close">
+        {{ t("gui.views.home.create_server.cancel") }}
+      </v-btn>
+      <v-btn
+        variant="elevated"
+        color="secondary"
+        :disabled="
+          !validName || !validPort || !version || loadingVersions || creating
+        "
+        :loading="creating"
+        @click="create"
+      >
+        {{ t("gui.views.home.create_server.create") }}
+      </v-btn>
+    </template>
+  </c-card-dialog>
 </template>
 
 <script setup lang="ts">

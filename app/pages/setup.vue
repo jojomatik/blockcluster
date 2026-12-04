@@ -20,38 +20,33 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
   <v-container class="fill-height" fluid>
     <v-row justify="center">
       <v-col cols="12" sm="8" md="4">
-        <v-card>
-          <v-card-title>{{ t("gui.views.setup.title") }}</v-card-title>
-          <v-card-text>
-            <p class="mb-4">{{ t("gui.views.setup.description") }}</p>
-            <v-alert v-if="error" type="error" class="mb-4">
-              {{ error }}
-            </v-alert>
-            <v-form @submit.prevent="submit">
-              <v-text-field
-                v-model="username"
-                :label="t('gui.views.auth.username')"
-                autocomplete="username"
-                autofocus
-              />
-              <v-text-field
-                v-model="password"
-                :label="t('gui.views.auth.password')"
-                type="password"
-                autocomplete="new-password"
-                :hint="t('gui.views.auth.password_hint')"
-              />
-              <v-btn
-                type="submit"
-                color="secondary"
-                variant="elevated"
-                :loading="loading"
-              >
-                {{ t("gui.views.setup.submit") }}
-              </v-btn>
-            </v-form>
-          </v-card-text>
-        </v-card>
+        <c-card :title="t('gui.views.setup.title')">
+          <p class="mb-4">{{ t("gui.views.setup.description") }}</p>
+          <v-alert v-if="error" type="error" class="mb-4">
+            {{ error }}
+          </v-alert>
+          <v-form @submit.prevent="submit">
+            <v-text-field
+              v-model="username"
+              :label="t('gui.views.auth.username')"
+              autocomplete="username"
+              autofocus
+            />
+            <c-password-input
+              v-model="password"
+              type="new-password"
+              :rules="passwordRule"
+            />
+            <v-btn
+              type="submit"
+              color="secondary"
+              variant="elevated"
+              :loading="loading"
+            >
+              {{ t("gui.views.setup.submit") }}
+            </v-btn>
+          </v-form>
+        </c-card>
       </v-col>
     </v-row>
   </v-container>
@@ -64,6 +59,10 @@ useHead({ title: "Setup" });
 
 const username = ref("");
 const password = ref("");
+
+const passwordRule = (password: string) =>
+  password.length >= 8 || t("gui.views.auth.password_hint");
+
 const error = ref("");
 const loading = ref(false);
 

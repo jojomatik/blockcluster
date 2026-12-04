@@ -1,12 +1,10 @@
 import { vi } from "vitest";
 import { shallowMount } from "@vue/test-utils";
 import Player from "#shared/components/player";
-import Notice from "#shared/components/software_notice";
 import { ServerStatus } from "#shared/components/server";
 import PlayerStatsComponent from "@/components/PlayerStatsComponent.vue";
 import ServerStatusComponent from "@/components/ServerStatusComponent.vue";
 import GitHubVersionLink from "@/components/GitHubVersionLink.vue";
-import NoticeComponent from "@/components/NoticeComponent.vue";
 import FlagDialogComponent from "@/components/FlagDialogComponent.vue";
 import type Server from "@/lib/components/server";
 
@@ -68,36 +66,6 @@ describe("presentation components", () => {
     expect(wrapper.find("img").attributes("alt")).toContain("Alex");
     expect(wrapper.html()).toContain("width: 24px");
     wrapper.unmount();
-  });
-
-  it("renders linked and plain notices with collapsed multi-line license text", () => {
-    const linkedNotice = new Notice(
-      "library",
-      "1.0.0",
-      "author",
-      "https://github.com/example/library",
-      "Copyright\nAll rights reserved",
-    );
-    const linked = shallowMount(NoticeComponent, {
-      props: { notice: linkedNotice },
-    });
-    const plain = shallowMount(NoticeComponent, {
-      props: {
-        notice: new Notice("plain", "2.0.0", "", "", "MIT"),
-      },
-    });
-
-    expect(linked.find("a").attributes("href")).toBe(
-      linkedNotice.repositoryLink,
-    );
-    expect(linked.findComponent({ name: "VExpansionPanels" }).exists()).toBe(
-      true,
-    );
-    expect(plain.find("a").exists()).toBe(false);
-    expect(plain.find("code.licenseText").text()).toBe("MIT");
-
-    linked.unmount();
-    plain.unmount();
   });
 
   it("tracks edited JVM flags and submits the changed values to the server", async () => {

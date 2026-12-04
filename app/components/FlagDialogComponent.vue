@@ -17,32 +17,34 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 -->
 
 <template>
-  <tr>
-    <td>Flags</td>
-    <td style="display: flex; flex-direction: row; align-items: center">
-      <v-text-field
-        v-model="flagString"
-        variant="underlined"
-        hide-details
-        density="compact"
-        class="flagInput pr-2"
-        @focus="flagsFocussed = true"
-        @blur="flagsFocussed = false"
-        @update:model-value="input"
-      />
-      <v-btn
-        variant="elevated"
-        color="secondary"
-        :disabled="!flagsChanged"
-        @click="sendFlags()"
-      >
-        {{ t("gui.views.server.flags.save") }}
-      </v-btn>
-    </td>
-  </tr>
+  <c-settings-item label="Flags" :prepend-icon="mdiFlag">
+    <template #append>
+      <div class="d-flex flex-row align-center" style="min-width: 320px">
+        <v-text-field
+          v-model="flagString"
+          variant="underlined"
+          hide-details
+          density="compact"
+          class="flagInput pr-2"
+          @focus="flagsFocussed = true"
+          @blur="flagsFocussed = false"
+          @update:model-value="input"
+        />
+        <v-btn
+          variant="elevated"
+          color="secondary"
+          :disabled="!flagsChanged"
+          @click="sendFlags()"
+        >
+          {{ t("gui.views.server.flags.save") }}
+        </v-btn>
+      </div>
+    </template>
+  </c-settings-item>
 </template>
 
 <script setup lang="ts">
+import { mdiFlag } from "@mdi/js";
 import type Server from "@/lib/components/server";
 
 /**

@@ -28,19 +28,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     </v-alert>
     <v-row>
       <v-col cols="12">
-        <v-card>
-          <v-card-title>
-            {{ t("gui.views.home.resource_usage.total") }}
-          </v-card-title>
-          <v-card-text>
-            <v-skeleton-loader
-              v-if="systemUsageLoading && systemUsage.length === 0"
-              type="image"
-            />
-            <ResourceChartComponent v-else :resource-usage="getTotalUsage()">
-            </ResourceChartComponent>
-          </v-card-text>
-        </v-card>
+        <c-card :title="t('gui.views.home.resource_usage.total')">
+          <v-skeleton-loader
+            v-if="systemUsageLoading && systemUsage.length === 0"
+            type="image"
+          />
+          <ResourceChartComponent v-else :resource-usage="getTotalUsage()">
+          </ResourceChartComponent>
+        </c-card>
       </v-col>
     </v-row>
     <v-row v-if="serversLoading && servers.length === 0" dense>

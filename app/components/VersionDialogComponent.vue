@@ -1,5 +1,11 @@
 <template>
-  <v-dialog v-model="dialog" max-width="450px" @click:outside="close">
+  <c-card-dialog
+    v-model="dialog"
+    :title="t('gui.views.server.version_dialog.main_title')"
+    title-size="normal"
+    width="450px"
+    @update:model-value="(open) => !open && close()"
+  >
     <template #activator="{ props: activatorProps }">
       <v-btn
         size="small"
@@ -12,148 +18,141 @@
         {{ t("gui.views.server.version_dialog.choose") }}
       </v-btn>
     </template>
-    <v-card>
-      <v-card-title>
-        {{ t("gui.views.server.version_dialog.main_title") }}
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="error" type="error" density="compact" variant="tonal">
-          {{ t("gui.views.server.version_dialog.error") }}
-        </v-alert>
-        <v-alert
-          v-if="updateLookupFailed"
-          type="error"
-          density="compact"
-          variant="tonal"
-        >
-          {{ t("gui.views.server.version_dialog.update_error") }}
-          <template #append>
-            <v-btn
-              v-if="retryUpdates"
-              variant="text"
-              :loading="updatesLoading"
-              @click="retryUpdates()"
-            >
-              {{ t("gui.views.server.load_error.retry") }}
-            </v-btn>
-          </template>
-        </v-alert>
-        <p
-          v-else-if="!updatesLoading && !hasUpdates"
-          class="font-weight-light mb-4"
-          style="font-size: 12px"
-        >
-          {{ t("gui.views.server.version_dialog.no_updates") }}
-        </p>
-
-        <div v-if="updates && (updates.build || updates.patch)" class="mb-4">
-          <v-btn
-            v-if="updates.build"
-            block
-            variant="outlined"
-            class="mb-2"
-            :disabled="installing"
-            :loading="installing"
-            @click="run(() => server.installUpdate('build', encodedName))"
-          >
-            {{
-              t("gui.views.server.version_dialog.update_build", {
-                build: updates.build.build,
-                version: updates.build.version,
-              })
-            }}
-          </v-btn>
-          <v-btn
-            v-if="updates.patch"
-            block
-            variant="outlined"
-            :disabled="installing"
-            :loading="installing"
-            @click="run(() => server.installUpdate('patch', encodedName))"
-          >
-            {{
-              t("gui.views.server.version_dialog.update_patch", {
-                version: updates.patch.version,
-              })
-            }}
-          </v-btn>
-        </div>
-
-        <div class="text-subtitle-2">
-          {{ t("gui.views.server.version_dialog.download_new") }}
-        </div>
-        <v-select
-          v-model="version"
-          variant="underlined"
-          density="compact"
-          :items="versions"
-          :label="t('gui.views.server.version_dialog.version')"
-          :loading="loadingVersions"
-          :disabled="installing"
-          @update:model-value="loadBuilds"
-        />
-        <v-select
-          v-model="build"
-          variant="underlined"
-          density="compact"
-          :items="builds"
-          item-value="build"
-          :item-title="formatBuild"
-          :label="t('gui.views.server.version_dialog.build')"
-          :loading="loadingBuilds"
-          :disabled="installing || !version"
-        />
-        <p class="font-weight-light" style="font-size: 12px">
-          {{ t("gui.views.server.version_dialog.warning") }}
-        </p>
+    <v-alert v-if="error" type="error" density="compact" variant="tonal">
+      {{ t("gui.views.server.version_dialog.error") }}
+    </v-alert>
+    <v-alert
+      v-if="updateLookupFailed"
+      type="error"
+      density="compact"
+      variant="tonal"
+    >
+      {{ t("gui.views.server.version_dialog.update_error") }}
+      <template #append>
         <v-btn
-          block
-          variant="outlined"
-          class="mb-4"
-          :disabled="installing || !version || build === null"
-          :loading="installing"
-          @click="run(installSelectedVersion)"
+          v-if="retryUpdates"
+          variant="text"
+          :loading="updatesLoading"
+          @click="retryUpdates()"
         >
-          {{ t("gui.views.server.version_dialog.install") }}
+          {{ t("gui.views.server.load_error.retry") }}
         </v-btn>
+      </template>
+    </v-alert>
+    <p
+      v-else-if="!updatesLoading && !hasUpdates"
+      class="font-weight-light mb-4"
+      style="font-size: 12px"
+    >
+      {{ t("gui.views.server.version_dialog.no_updates") }}
+    </p>
 
-        <div class="text-subtitle-2">
-          {{ t("gui.views.server.version_dialog.select_existing") }}
-        </div>
-        <p
-          v-if="!loadingOldJars && oldJars.length === 0"
-          class="font-weight-light"
-          style="font-size: 12px"
-        >
-          {{ t("gui.views.server.version_dialog.no_existing") }}
-        </p>
-        <template v-else>
-          <v-select
-            v-model="oldJar"
-            variant="underlined"
-            density="compact"
-            :items="oldJars"
-            :loading="loadingOldJars"
-            :disabled="installing"
-          />
-          <v-btn
-            block
-            variant="outlined"
-            :disabled="installing || !oldJar"
-            :loading="installing"
-            @click="run(installSelectedJar)"
-          >
-            {{ t("gui.views.server.version_dialog.install") }}
-          </v-btn>
-        </template>
-      </v-card-text>
-      <v-card-actions class="justify-end">
-        <v-btn variant="text" @click="close">
-          {{ t("gui.views.server.version_dialog.cancel") }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <div v-if="updates && (updates.build || updates.patch)" class="mb-4">
+      <v-btn
+        v-if="updates.build"
+        block
+        variant="outlined"
+        class="mb-2"
+        :disabled="installing"
+        :loading="installing"
+        @click="run(() => server.installUpdate('build', encodedName))"
+      >
+        {{
+          t("gui.views.server.version_dialog.update_build", {
+            build: updates.build.build,
+            version: updates.build.version,
+          })
+        }}
+      </v-btn>
+      <v-btn
+        v-if="updates.patch"
+        block
+        variant="outlined"
+        :disabled="installing"
+        :loading="installing"
+        @click="run(() => server.installUpdate('patch', encodedName))"
+      >
+        {{
+          t("gui.views.server.version_dialog.update_patch", {
+            version: updates.patch.version,
+          })
+        }}
+      </v-btn>
+    </div>
+
+    <div class="text-subtitle-2">
+      {{ t("gui.views.server.version_dialog.download_new") }}
+    </div>
+    <v-select
+      v-model="version"
+      variant="underlined"
+      density="compact"
+      :items="versions"
+      :label="t('gui.views.server.version_dialog.version')"
+      :loading="loadingVersions"
+      :disabled="installing"
+      @update:model-value="loadBuilds"
+    />
+    <v-select
+      v-model="build"
+      variant="underlined"
+      density="compact"
+      :items="builds"
+      item-value="build"
+      :item-title="formatBuild"
+      :label="t('gui.views.server.version_dialog.build')"
+      :loading="loadingBuilds"
+      :disabled="installing || !version"
+    />
+    <p class="font-weight-light" style="font-size: 12px">
+      {{ t("gui.views.server.version_dialog.warning") }}
+    </p>
+    <v-btn
+      block
+      variant="outlined"
+      class="mb-4"
+      :disabled="installing || !version || build === null"
+      :loading="installing"
+      @click="run(installSelectedVersion)"
+    >
+      {{ t("gui.views.server.version_dialog.install") }}
+    </v-btn>
+
+    <div class="text-subtitle-2">
+      {{ t("gui.views.server.version_dialog.select_existing") }}
+    </div>
+    <p
+      v-if="!loadingOldJars && oldJars.length === 0"
+      class="font-weight-light"
+      style="font-size: 12px"
+    >
+      {{ t("gui.views.server.version_dialog.no_existing") }}
+    </p>
+    <template v-else>
+      <v-select
+        v-model="oldJar"
+        variant="underlined"
+        density="compact"
+        :items="oldJars"
+        :loading="loadingOldJars"
+        :disabled="installing"
+      />
+      <v-btn
+        block
+        variant="outlined"
+        :disabled="installing || !oldJar"
+        :loading="installing"
+        @click="run(installSelectedJar)"
+      >
+        {{ t("gui.views.server.version_dialog.install") }}
+      </v-btn>
+    </template>
+    <template #actions>
+      <v-btn variant="text" @click="close">
+        {{ t("gui.views.server.version_dialog.cancel") }}
+      </v-btn>
+    </template>
+  </c-card-dialog>
 </template>
 
 <script setup lang="ts">

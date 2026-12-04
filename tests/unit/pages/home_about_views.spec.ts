@@ -124,12 +124,12 @@ describe("AboutView", () => {
             default: () => h(AboutView),
           }),
       }),
-      { global: { stubs: ["NoticeComponent"] } },
+      { global: { stubs: ["CLicenseCard"] } },
     );
     await flushPromises();
     const notices = wrapper
-      .findAllComponents({ name: "NoticeComponent" })
-      .map((component) => component.props("notice"));
+      .findAllComponents({ name: "CLicenseCard" })
+      .map((component) => component.props("softwareInfo"));
     expect(fetchData).toHaveBeenCalledWith("/dependencies.json");
     expect(notices).toHaveLength(2);
     expect(notices.map((notice) => notice.name)).toEqual([

@@ -1,6 +1,6 @@
 export type SnackbarMessage = {
   message: string;
-  type?: "error" | "success" | string;
+  type?: string;
 };
 
 export const snackbarKey = "addSnackbar";

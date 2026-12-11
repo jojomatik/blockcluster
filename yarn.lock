@@ -459,10 +459,10 @@
   resolved "https://registry.yarnpkg.com/@dxup/unimport/-/unimport-0.1.2.tgz#a08e4039efe41c50d9c36fbb39d9976b88eefa68"
   integrity sha512-/B8YJGPzaYq1NbsQmwgP8EZqg40NpTw4ZB3suuI0TplbxKHeK94jeaawLmVhCv+YwUnOpiWEz9U6SeThku/8JQ==
 
-"@electric-sql/pglite@0.5.14":
-  version "0.5.14"
-  resolved "https://registry.yarnpkg.com/@electric-sql/pglite/-/pglite-0.5.14.tgz#aae436b1891896290b0258397c9189b4d1649800"
-  integrity sha512-aAQe7iArcFB2w1xtx91l3l9trxhMzD6aZf+WnosSHNhwgp70EJz80Igw/bHnW14fUEFYWPBoQ1sGom8Xc0Jttg==
+"@electric-sql/pglite@0.6.3":
+  version "0.6.3"
+  resolved "https://registry.yarnpkg.com/@electric-sql/pglite/-/pglite-0.6.3.tgz#4c1f7d6ca1c86cf16b5a5e47f40451494254f988"
+  integrity sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==
 
 "@emnapi/core@1.11.0":
   version "1.11.0"
@@ -11535,11 +11535,6 @@ tsx@^4.21.0:
     esbuild "~0.28.0"
   optionalDependencies:
     fsevents "~2.3.3"
-
-tuf-js@^4.1.0:
-  version "4.1.0"
-  resolved "https://registry.yarnpkg.com/tuf-js/-/tuf-js-4.1.0.tgz#ae4ef9afa456fcb4af103dc50a43bc031f066603"
-  integrity sha512-50QV99kCKH5P/Vs4E2Gzp7BopNV+KzTXqWeaxrfu5IQJBOULRsTIS9seSsOVT8ZnGXzCyx55nYWAi4qJzpZKEQ==
 
 tuf-js@^6.0.2:
   version "6.0.3"

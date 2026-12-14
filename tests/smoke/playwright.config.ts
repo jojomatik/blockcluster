@@ -15,6 +15,8 @@ export default defineConfig<ChromaticConfig>({
     ignoreSelectors: [
       ".v-footer a[href*='/tree/']",
       ".v-footer a[href*='/releases/tag/']",
+      ".v-navigation-drawer .footer a[href*='/tree/']",
+      ".v-navigation-drawer .footer a[href*='/releases/tag/']",
       // Ignore notice contents, but retain the card outlines and layout.
       ".notice-card > .v-card-title",
       ".notice-card > .v-card-subtitle",

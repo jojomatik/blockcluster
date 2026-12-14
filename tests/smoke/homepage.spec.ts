@@ -37,6 +37,11 @@ test("The container serves the working homepage", async ({
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(
+    page.locator(
+      ".v-navigation-drawer .footer a[href*='/tree/'], .v-navigation-drawer .footer a[href*='/releases/tag/']",
+    ),
+  ).toHaveCount(1);
+  await expect(
     page.getByText("Total resource usage", { exact: true }),
   ).toBeVisible();
   // The heading renders before Socket.IO returns data. Wait for the chart to
@@ -97,6 +102,14 @@ test("The container serves the about page with dependency notices", async ({
     libraries.getByRole("heading", { name: /^nuxt\s/ }),
   ).toBeVisible();
   await expect(page.locator(".project-notice h5 code")).toBeVisible();
+  const noticeCards = page.locator(".notice-card");
+  const noticeCount = await noticeCards.count();
+  expect(noticeCount).toBeGreaterThan(1);
+  for (const section of ["title", "subtitle", "text"]) {
+    await expect(page.locator(`.notice-card > .v-card-${section}`)).toHaveCount(
+      noticeCount,
+    );
+  }
   await takeSnapshot(page, "About - Notices loaded", testInfo);
   expect(errors).toEqual([]);
 });

@@ -4,8 +4,8 @@ import ButtonComponent from "@/components/buttons/ButtonComponent.vue";
 export default {
   title: "Atoms/ButtonComponent",
   component: ButtonComponent,
-  render: (_args: unknown, { argTypes }: { argTypes: object }) => ({
-    props: Object.keys(argTypes),
+  render: (args: Record<string, unknown>) => ({
+    props: Object.keys(args),
     components: { ButtonComponent },
     template:
       '<ButtonComponent v-bind="$props" @click="click">{{ $props.default }}</ButtonComponent>',

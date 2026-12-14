@@ -39,26 +39,9 @@ test("Accepts the EULA through the UI and starts a Paper server", async ({
   test.setTimeout(240_000);
   await page.goto("/");
 
-  const versionsResponse = await page.request.get("/api/paper/versions");
-  expect(
-    versionsResponse.ok(),
-    `Could not load Paper versions: HTTP ${versionsResponse.status()}`,
-  ).toBe(true);
-  const versions = (await versionsResponse.json()) as string[];
   const selectedVersion = await selectStablePaperVersion(
-    versions,
+    page.request,
     paperMajor,
-    async (version) => {
-      const response = await page.request.get(
-        `/api/paper/versions/${encodeURIComponent(version)}/builds`,
-      );
-      expect(
-        response.ok(),
-        `Could not load Paper ${version} builds: HTTP ${response.status()}`,
-      ).toBe(true);
-      const builds = (await response.json()) as unknown[];
-      return builds.length > 0;
-    },
   );
   console.info(`Smoke test selected Paper version ${selectedVersion}`);
 

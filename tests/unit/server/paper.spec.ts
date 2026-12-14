@@ -208,6 +208,11 @@ describe("paper", () => {
       const builds = await listPaperBuilds("1.21.8");
       expect(builds.map((b) => b.build)).toEqual([2, 1]);
     });
+
+    it("lists no builds when a version has no stable builds", async () => {
+      mockApi({ "1.21.8": [build("1.21.8", 3, "ALPHA")] });
+      expect(await listPaperBuilds("1.21.8")).toEqual([]);
+    });
   });
 
   describe("installPaperJar", () => {

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, takeSnapshot, test } from "./fixtures";
+import { selectStablePaperVersion } from "./paper_version";
 
 // Set SMOKE_LOCAL=1 to skip `docker exec` and inspect the servers directory of a locally running app instead.
 const local = ["1", "true"].includes(process.env.SMOKE_LOCAL ?? "");
@@ -38,6 +39,12 @@ test("Accepts the EULA through the UI and starts a Paper server", async ({
   test.setTimeout(240_000);
   await page.goto("/");
 
+  const selectedVersion = await selectStablePaperVersion(
+    page.request,
+    paperMajor,
+  );
+  console.info(`Smoke test selected Paper version ${selectedVersion}`);
+
   const serverName = `smoke-eula-${Date.now()}`;
   // Clicks before hydration has attached the handler are lost, so retry until the dialog opens.
   await expect(async () => {
@@ -50,9 +57,10 @@ test("Accepts the EULA through the UI and starts a Paper server", async ({
   await page.getByLabel("Port").fill(String(customPort));
 
   await page.locator(".v-dialog .v-select").click();
-  const availableVersion = page
-    .getByRole("option", { name: new RegExp(`^${paperMajor}\\.`) })
-    .first();
+  const availableVersion = page.getByRole("option", {
+    name: selectedVersion,
+    exact: true,
+  });
   await expect(availableVersion).toBeVisible({ timeout: 30_000 });
   await availableVersion.click();
   await page.getByRole("button", { name: /^create$/i }).click();

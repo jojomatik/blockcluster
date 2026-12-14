@@ -28,7 +28,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           <v-skeleton-loader v-if="loading" class="mt-4" type="article" />
           <c-license-card
             v-else
-            class="project-notice mt-4"
+            class="notice-card project-notice mt-4"
             :software-info="projectNotice"
           />
         </c-card>
@@ -49,7 +49,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                   lg="6"
                   xl="4"
                 >
-                  <c-license-card :software-info="notice" />
+                  <c-license-card class="notice-card" :software-info="notice" />
                 </v-col>
               </v-row>
             </v-container>

@@ -36,6 +36,13 @@
       "when": 1796247504408,
       "tag": "0004_server_uuid",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796312239374,
+      "tag": "0005_boring_iron_fist",
+      "breakpoints": true
     }
   ]
 }

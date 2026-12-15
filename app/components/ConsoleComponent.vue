@@ -34,7 +34,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       "
       class="console-text pb-4 pt-4"
     >
-      <v-row ref="consoleRow" class="mt-0 mb-0" style="overflow: auto">
+      <v-row
+        ref="consoleRow"
+        class="mt-0 mb-0"
+        style="overflow: auto"
+        @scroll="onConsoleScroll"
+      >
         <v-col>
           <v-row v-for="message in messages" :key="message.uuid">
             <v-col class="py-0">
@@ -140,15 +145,8 @@ const {
 
 let bufferedMessages: Record<string, unknown>[] = [];
 
-/**
- * Whether or not the console is scrolling at the moment.
- */
-let scrolling = false;
-
-/**
- * Whether or not the console has been requested to scroll.
- */
-let scrollRequested = false;
+let followConsole = true;
+const messageIds = new Set<string>();
 
 const consoleRow = ref<{ $el: HTMLElement } | null>(null);
 const consoleEnd = ref<HTMLElement | null>(null);
@@ -214,20 +212,14 @@ function addDatetimeMessage(
   }
 }
 
-function hasMessage(uuid: string): boolean {
-  for (let index = 0; index < messages.value.length; index++) {
-    if (messages.value[index]?.uuid === uuid) return true;
-  }
-  return false;
-}
-
 function appendMessages(newMessages: Record<string, unknown>[]) {
   newMessages.forEach((message) => {
     const messageData = message as {
       _timestamp: number;
       _uuid: string;
     };
-    if (hasMessage(messageData._uuid)) return;
+    if (messageIds.has(messageData._uuid)) return;
+    messageIds.add(messageData._uuid);
     const lastMessage = messages.value[messages.value.length - 1];
     addDatetimeMessage(messageData, lastMessage?.timestamp);
     messages.value.push(Object.assign(new Message(), message));
@@ -252,45 +244,21 @@ function checkEulaRequired(): void {
  * Scrolls the console to last line.
  */
 function scrollConsole() {
-  scrollRequested = true;
-  const el = consoleEnd.value;
-  if (el instanceof HTMLElement && consoleRow.value) {
-    const consoleElement = consoleRow.value.$el;
-    if (scrolling) {
-      return;
-    }
-    scrollRequested = false;
-    if (
-      el.offsetTop >=
-      consoleElement.offsetTop + consoleElement.offsetHeight
-    ) {
-      consoleElement.scroll({
-        top: el.offsetTop,
-        behavior: "smooth",
-      });
-      checkScrollEnd(consoleElement);
-      scrolling = true;
-    }
+  const element = consoleRow.value?.$el;
+  if (followConsole && element && consoleEnd.value) {
+    element.scrollTop = element.scrollHeight;
   }
 }
 
-/**
- * Recursively checks if scrolling is finished for each frame and restarts scrolling afterwards if requested.
- * @param element the element (i.e. the console) for which it should be checked if scrolling is finished.
- * @param lastTop the value of `element.scrollTop` from the last iteration, compared with the current value to check if scrolling is still in progress. Defaults to -1.
- */
-function checkScrollEnd(element: Element, lastTop = -1) {
-  if (element.scrollTop === lastTop) {
-    scrolling = false;
-    if (scrollRequested) scrollConsole();
-  } else {
-    lastTop = element.scrollTop;
-    window.requestAnimationFrame(() => checkScrollEnd(element, lastTop));
-  }
+function onConsoleScroll() {
+  const element = consoleRow.value?.$el;
+  if (element)
+    followConsole =
+      element.scrollHeight - element.scrollTop - element.clientHeight <= 2;
 }
 
 /**
- * Fetches the latest 50 messages from the REST API.
+ * Fetches the saved console history from the REST API.
  */
 async function getMessages(): Promise<void> {
   await refreshMessages();

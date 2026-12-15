@@ -10,7 +10,7 @@ An in-browser manager for your minecraft servers.
 - Automatically pause empty servers and unpause as soon as a client connects
 - View current status and online players
 - Show resource usage
-- View console log and send commands
+- View console log and send commands (the latest 10,000 lines per server are stored across restarts)
 - Create servers and download server jars
 - Select different java runtimes (See also: ["Adding custom java runtimes"](#adding-custom-java-runtimes))
 - Change start flags

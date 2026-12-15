@@ -44,6 +44,7 @@ import {
 } from "./paper";
 import { getServerConfig, upsertServerConfig } from "../db/config_store";
 import { serverRoom } from "../utils/socket_auth";
+import { queueConsoleMessages } from "../db/console_store";
 
 /**
  * The server side implementation of {@link CommonServer} with additional methods that won't run on the client side.
@@ -223,6 +224,10 @@ export default class Server extends CommonServer {
       else this.messages.push(message as Message);
       if (this.messages.length > 50)
         this.messages = this.messages.slice(this.messages.length - 50);
+      queueConsoleMessages(
+        this.name,
+        Array.isArray(message) ? message : [message],
+      );
     }
     io.to(serverRoom(this.name)).emit(
       "server_" + encodeURIComponent(this.name),
@@ -429,10 +434,10 @@ export default class Server extends CommonServer {
     const sendStdoutLine = async (messageText: string) => {
       if (messageText !== "") {
         const message = new Message(MessageType.Default, messageText);
-        // Handle message in backend.
-        await this.handleConsoleMessage(message);
         // Send message to the frontend.
         await this.sendConsoleMessage(message);
+        // Handle message in backend.
+        await this.handleConsoleMessage(message);
       }
     };
     this.proc.stdout.setEncoding("utf8");
@@ -446,15 +451,20 @@ export default class Server extends CommonServer {
       stdoutBuffer = "";
     });
 
-    this.proc.stderr.on("data", (data) => {
-      const messages = data.toString().split("\n");
-      messages.forEach(async (messageText: string) => {
-        if (messageText !== "") {
-          await this.sendConsoleMessage(
-            new Message(MessageType.Error, messageText),
-          );
-        }
-      });
+    let stderrBuffer = "";
+    const sendStderrLine = (text: string) => {
+      if (text !== "")
+        void this.sendConsoleMessage(new Message(MessageType.Error, text));
+    };
+    this.proc.stderr.setEncoding("utf8");
+    this.proc.stderr.on("data", (data: string) => {
+      const messages = (stderrBuffer + data).split("\n");
+      stderrBuffer = messages.pop() ?? "";
+      messages.forEach(sendStderrLine);
+    });
+    this.proc.stderr.on("end", () => {
+      sendStderrLine(stderrBuffer);
+      stderrBuffer = "";
     });
 
     if (safe)
@@ -531,7 +541,7 @@ export default class Server extends CommonServer {
     }
     const proc = this.proc;
     return new Promise<void>((resolve) => {
-      proc.addListener("exit", async () => {
+      proc.addListener("close", async () => {
         this.proc = null;
         await this.update();
         this.sendServerData();

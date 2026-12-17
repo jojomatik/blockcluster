@@ -54,7 +54,7 @@ runs:
       run: yarn --cwd tests/smoke test
     - name: Check backend and homepage and publish to Chromatic
       if: ${{ inputs.chromatic-token != '' }}
-      uses: chromaui/action@b0823bc2fecb087fb3afb5166719089cb4862376 # v18.18.0
+      uses: chromaui/action@fadcb6a5065f7ae06c433f5f13edd4aad5184bdd # v18.18.1
       with:
         playwright: true
         workingDir: tests/smoke

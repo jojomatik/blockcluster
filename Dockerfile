@@ -1,6 +1,6 @@
 ARG ENVIRONMENT=production
 
-FROM node:26.14.0@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a AS builder
+FROM node:26.15.0@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS builder
 # Set working directory.
 WORKDIR /usr/games/blockcluster
 # Node.js 25+ no longer bundles yarn.

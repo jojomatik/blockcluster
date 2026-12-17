@@ -9428,10 +9428,10 @@ picomatch@^4.0.3, picomatch@^4.0.4, picomatch@^4.0.5, picomatch@^4.0.7:
   resolved "https://registry.yarnpkg.com/picomatch/-/picomatch-4.0.7.tgz#6313360034ccb36b3dc61ecbdff78121f90fe21f"
   integrity sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==
 
-pidusage@4.1.0:
-  version "4.1.0"
-  resolved "https://registry.yarnpkg.com/pidusage/-/pidusage-4.1.0.tgz#274bc0b3faa522d63f5831c6754e4fca22f9ecd5"
-  integrity sha512-0hHaTY71M63oQQw1F41jvSIbHZQ+qnhUGGtctVsKgw4rO3p6ECUEC7Fry3c8RzuZeMugtLttg+bAEb9lmliGyw==
+pidusage@4.1.1:
+  version "4.1.1"
+  resolved "https://registry.yarnpkg.com/pidusage/-/pidusage-4.1.1.tgz#0e642d45f06fc5f864486ba4428b54e260806c4c"
+  integrity sha512-DIhHIIxMR6sumaE99Q99EsKY0TRyXgZL0z2+7HJMX5wDD4Pjt3YLnsvos4K7tsoX262mPLyfmIE4/hjvW31oJw==
 
 pify@^3.0.0:
   version "3.0.0"

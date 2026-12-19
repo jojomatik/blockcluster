@@ -36,6 +36,12 @@ jobs:
         run: yarn lint
       - name: Test
         run: yarn test:unit
+      - name: Build Storybook
+        run: yarn build-storybook
+      - name: Visual regression testing
+        run: yarn test:visual
+        env:
+          UIVERIFY_API_KEY: ${{ secrets.UIVERIFY_API_KEY }}
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:

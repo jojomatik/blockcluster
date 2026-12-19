@@ -11132,6 +11132,11 @@ uint8array-extras@^1.5.0:
   resolved "https://registry.yarnpkg.com/uint8array-extras/-/uint8array-extras-1.6.0.tgz#ab895526255bddd698e75a02992ee73f1b112ebe"
   integrity sha512-8iAasVS4wUx0gPLjH8Xtz2PeDzTSiy8QiLGu2DT3X5GU+egFEQhpnbtkehbAwjvDcxIERmCYcysiODFmE3Ud0Q==
 
+uiverify@1.13.0:
+  version "1.13.0"
+  resolved "https://registry.yarnpkg.com/uiverify/-/uiverify-1.13.0.tgz#1dc514f54489495996549c5614895208e78d8617"
+  integrity sha512-QMz4CJYgichZlLxkY62TbQapM2yiX2ZyDEKrWC3skR3Fn8yQGxnK2dABpNFy5aSTp4pxNUDQ53PPCdNv2qE5fg==
+
 ultrahtml@^1.7.0:
   version "1.7.0"
   resolved "https://registry.yarnpkg.com/ultrahtml/-/ultrahtml-1.7.0.tgz#8e7d597e338a481ea82852a9ba5e8021c54aed10"

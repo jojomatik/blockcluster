@@ -4475,6 +4475,19 @@
     path-browserify "^1.0.1"
     picomatch "^4.0.4"
 
+"@vue/language-core@3.4.2":
+  version "3.4.2"
+  resolved "https://registry.yarnpkg.com/@vue/language-core/-/language-core-3.4.2.tgz#f6819bb4b220c09ce1b609183beac11bc0fe2fe9"
+  integrity sha512-2ocHzQNw92bumdNmGtjSkYar1qSWMMSRWq7pY/7nxrKNUJR1Lr3w8G0LCdmHnoN9W2k5yQTzjTUFkFhyeHS9sw==
+  dependencies:
+    "@volar/language-core" "2.4.33"
+    "@vue/compiler-dom" "^3.5.0"
+    "@vue/shared" "^3.5.0"
+    alien-signals "^3.2.1"
+    muggle-string "^0.4.1"
+    path-browserify "^1.0.1"
+    picomatch "^4.0.4"
+
 "@vue/reactivity@3.5.47":
   version "3.5.47"
   resolved "https://registry.yarnpkg.com/@vue/reactivity/-/reactivity-3.5.47.tgz#e076639548abcbefa6d81abef1c3d1a5b0080b4b"
@@ -11669,13 +11682,13 @@ vue-router@5.7.1, vue-router@^5.0.0, vue-router@^5.5.1, vue-router@^5.5.3:
     unplugin "^3.7.0"
     unplugin-utils "^0.3.2"
 
-vue-tsc@3.4.1:
-  version "3.4.1"
-  resolved "https://registry.yarnpkg.com/vue-tsc/-/vue-tsc-3.4.1.tgz#09202056667feab33ea241c369edbf83d718e6f5"
-  integrity sha512-0ACJCrew8n0/eEMGcLNlBii7rBfQ4DK8l0SnNtA7PC9M91rCkRw9daYBkakAShJwOMhJPxOa6dgKA+m6qtIzsQ==
+vue-tsc@3.4.2:
+  version "3.4.2"
+  resolved "https://registry.yarnpkg.com/vue-tsc/-/vue-tsc-3.4.2.tgz#3cbdcc58fcc3a8296848404a22fcf9620ca3919a"
+  integrity sha512-yP4id+7jiAOdSDa8eSoVEfjIhtnrq9k9f4EgL/NnxfVHuc8cIzAw2niJjwoJ1KZJht1dJUbVN4eWDsT5EZNVnA==
   dependencies:
     "@volar/typescript" "2.4.33"
-    "@vue/language-core" "3.4.1"
+    "@vue/language-core" "3.4.2"
 
 vue3-apexcharts@1.11.3:
   version "1.11.3"

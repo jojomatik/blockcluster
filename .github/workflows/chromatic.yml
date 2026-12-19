@@ -1,26 +1,20 @@
-name: Chromatic
+# This workflow has been replaced by UI Verify in .github/workflows/visual.yml
+# UI Verify provides visual regression testing for Storybook with better performance
+# and integration with coding agents for visual testing.
+# 
+# To migrate from Chromatic:
+# 1. Add UIVERIFY_API_KEY secret to your repository (from your UI Verify project settings)
+# 2. Remove the CHROMATIC_PROJECT_TOKEN secret if no longer needed
+# 3. The visual.yml workflow handles all visual testing going forward
+
+name: Chromatic (Deprecated)
 on:
   push:
-    branches: ["**"]
+    branches: []  # Disabled - use UI Verify instead
 
 jobs:
   chromatic:
-    name: Build storybook and publish to chromatic
+    name: Deprecated - Use UI Verify instead
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '26.15.0'
-          cache: yarn
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile --prefer-offline
-      - name: Build storybook and publish to chromatic
-        uses: chromaui/action@eebcb78905f6b78acdca530daa021bce5502cb90 # v18.19.1
-        with:
-          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
-          onlyChanged: true
-          exitOnceUploaded: true
+      - run: echo "Chromatic workflow has been replaced by UI Verify. See .github/workflows/visual.yml"

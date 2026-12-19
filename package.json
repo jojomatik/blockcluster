@@ -20,7 +20,7 @@
     "test:release-notes": "node scripts/check-release-notes.ts",
     "storybook": "storybook dev -p 6006 --disable-telemetry",
     "build-storybook": "storybook build --disable-telemetry",
-    "chromatic": "chromatic"
+    "test:visual": "yarn build-storybook -- --stats-json && npx -y uiverify@1.13.0 upload --static-dir ./storybook-static"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.3",

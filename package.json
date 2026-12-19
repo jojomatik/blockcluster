@@ -19,8 +19,8 @@
     "semantic-release": "semantic-release",
     "test:release-notes": "node scripts/check-release-notes.ts",
     "storybook": "storybook dev -p 6006 --disable-telemetry",
-    "build-storybook": "storybook build --disable-telemetry",
-    "test:visual": "yarn build-storybook -- --stats-json && npx -y uiverify@1.13.0 upload --static-dir ./storybook-static"
+    "build-storybook": "storybook build --disable-telemetry --stats-json",
+    "test:visual": "yarn build-storybook && uiverify upload --static-dir ./storybook-static"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.3",
@@ -53,6 +53,7 @@
     "eslint": "10.17.0",
     "happy-dom": "21.0.4",
     "typescript": "7.0.2",
+    "uiverify": "1.13.0",
     "vite": "8.4.3",
     "vitest": "5.1.2",
     "vue-router": "5.7.1",

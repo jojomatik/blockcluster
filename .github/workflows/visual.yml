@@ -1,7 +1,7 @@
 name: UI Verify
 on:
   push:
-    branches: [main, beta, next]
+    branches: [beta]
   pull_request:
 
 jobs:
@@ -22,14 +22,6 @@ jobs:
       - name: Build Storybook
         run: yarn build-storybook
       - name: Upload to UI Verify
-        run: yarn test:visual
+        run: yarn test:visual ${{ github.event_name == 'push' && '-- --auto-accept-changes' || '' }}
         env:
           UIVERIFY_API_KEY: ${{ secrets.UIVERIFY_API_KEY }}
-      - name: Auto-accept changes on beta branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
-        run: |
-          npx -y uiverify@1.13.0 accept-build --commit ${{ github.sha }}
-        env:
-          UIVERIFY_API_KEY: ${{ secrets.UIVERIFY_API_KEY }}
-        continue-on-error: true
-

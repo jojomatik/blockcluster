@@ -1,28 +1,35 @@
 name: UI Verify
 on:
   push:
-    branches: [main]
+    branches: [main, beta, next]
   pull_request:
 
 jobs:
   visual:
+    name: Visual regression testing
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '26.13.1'
+          node-version: '26.15.0'
           cache: yarn
       - name: Install dependencies
-        run: npm install -g --ignore-scripts yarn@1.22.22 && yarn install --frozen-lockfile --prefer-offline
+        run: yarn install --frozen-lockfile --prefer-offline
       - name: Build Storybook
         run: yarn build-storybook
       - name: Upload to UI Verify
-        run: |
-          npx -y uiverify@1.13.0 upload --static-dir ./storybook-static \
-            ${{ github.event_name == 'push' && '--auto-accept-changes' || '' }} \
-            --project jojomatik/blockcluster
+        run: yarn test:visual
         env:
           UIVERIFY_API_KEY: ${{ secrets.UIVERIFY_API_KEY }}
+      - name: Auto-accept changes on beta branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
+        run: |
+          npx -y uiverify@1.13.0 accept-build --commit ${{ github.sha }}
+        env:
+          UIVERIFY_API_KEY: ${{ secrets.UIVERIFY_API_KEY }}
+        continue-on-error: true
+

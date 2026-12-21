@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.3",
-    "@jojomatik/nuxt-bundle": "2.0.4",
+    "@jojomatik/nuxt-bundle": "2.0.5",
     "apexcharts": "8.10.1",
     "dayjs": "1.11.23",
     "drizzle-orm": "0.45.4",
